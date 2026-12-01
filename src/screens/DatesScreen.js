@@ -73,6 +73,20 @@ export default function DatesScreen({ navigation }) {
     { name: 'Skybar 25, Airport City', tag: 'Rooftop Evening' },
   ];
 
+  const handleCommitmentEscrow = (d) => {
+    Alert.alert(
+      '🔒 Zero-Flake Date Escrow (25 SOUL)',
+      `Lock a refundable 25 SOUL (₵10 GHS) commitment pledge for your date with ${d.name} at ${d.venue}. Funds return automatically when you both meet IRL!`,
+      [
+        { text: 'Not Now', style: 'cancel' },
+        {
+          text: 'Lock 25 SOUL Escrow ↗',
+          onPress: () => Linking.openURL('https://credibleartisans.com'),
+        },
+      ]
+    );
+  };
+
   const handleMaps = (venue) => {
     const q = encodeURIComponent(venue || 'Accra');
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
@@ -119,6 +133,7 @@ export default function DatesScreen({ navigation }) {
             <View style={styles.btnRow}>
               <TouchableOpacity style={styles.smallBtn} onPress={() => handleMaps(d.venue)}><Text style={styles.smallBtnText}>📍 Maps</Text></TouchableOpacity>
               <TouchableOpacity style={[styles.smallBtn, { borderColor: '#38BDF8', backgroundColor: '#0C4A6E' }]} onPress={() => handleSafetyCheckIn(d)}><Text style={[styles.smallBtnText, { color: '#7DD3FC' }]}>🛡️ Safety Share</Text></TouchableOpacity>
+              <TouchableOpacity style={[styles.smallBtn, { borderColor: '#F59E0B', backgroundColor: '#78350F' }]} onPress={() => handleCommitmentEscrow(d)}><Text style={[styles.smallBtnText, { color: '#FDE68A' }]}>🔒 25 SOUL Pledge</Text></TouchableOpacity>
               <TouchableOpacity style={styles.smallBtn} onPress={() => navigation.navigate('ChatDetail', { id: d.matchId, matchId: d.matchId, name: d.name, avatar: d.img, otherUserId: d.otherUserId })}><Text style={styles.smallBtnText}>Chat</Text></TouchableOpacity>
               {d.status?.toLowerCase() === 'proposed' && !d.isMine ? <TouchableOpacity style={[styles.smallBtn, styles.confirmBtn]} onPress={() => handleConfirm(d.id)}><Text style={styles.smallBtnText}>Confirm</Text></TouchableOpacity> : null}
               <TouchableOpacity style={[styles.smallBtn, styles.cancelBtn]} onPress={() => handleCancel(d.id)}><Text style={styles.smallBtnText}>Cancel</Text></TouchableOpacity>

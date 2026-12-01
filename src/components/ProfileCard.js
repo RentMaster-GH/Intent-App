@@ -11,6 +11,18 @@ export default function ProfileCard({ profile, onLike, onPass }) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [viewerVisible, setViewerVisible] = useState(false);
 
+  const coreValues = useMemo(() => {
+    if (!profile) return [];
+    if (Array.isArray(profile.values) && profile.values.length) return profile.values.slice(0, 3);
+    const derived = [];
+    if (profile.verified) derived.push('🛡️ ID Verified');
+    if (profile.intent && /marriage/i.test(profile.intent)) derived.push('💍 Marriage Minded');
+    else if (profile.intent && /long-term/i.test(profile.intent)) derived.push('💛 Serious Only');
+    else derived.push('🤝 Intentional');
+    if (profile.city) derived.push(`📍 ${profile.city} Local`);
+    return derived.slice(0, 3);
+  }, [profile]);
+
   const alignmentScore = useMemo(() => {
     if (!profile) return 85;
     let score = 82;
@@ -108,6 +120,15 @@ export default function ProfileCard({ profile, onLike, onPass }) {
             </View>
           </View>
           {profile.intent ? <Text style={styles.intent}>{profile.intent}</Text> : null}
+          {coreValues.length > 0 && (
+            <View style={styles.valuePillsRow}>
+              {coreValues.map((val) => (
+                <View key={val} style={styles.valuePill}>
+                  <Text style={styles.valuePillText}>{val}</Text>
+                </View>
+              ))}
+            </View>
+          )}
           {profile.bio ? <Text style={styles.bio} numberOfLines={2}>{profile.bio}</Text> : null}
           <Text style={styles.location}>📍 {profile.location || 'Ghana'} • {photos.length} photo{photos.length === 1 ? '' : 's'}</Text>
           <Text style={styles.hint}>Tap left / right for photos • Tap middle to zoom</Text>
@@ -148,6 +169,9 @@ const styles = StyleSheet.create({
   verifiedBadgeText: { color: '#6EE7B7', fontSize: 11, fontWeight: '800' },
   intentScoreBadge: { backgroundColor: 'rgba(245, 158, 11, 0.25)', borderWidth: 1, borderColor: 'rgba(251, 191, 36, 0.6)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   intentScoreText: { color: '#FDE68A', fontSize: 11, fontWeight: '800' },
+  valuePillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  valuePill: { backgroundColor: 'rgba(15, 23, 42, 0.78)', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  valuePillText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
   name: { color: '#FFF', fontSize: 24, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   intent: { color: '#FBBF24', fontSize: 13, fontWeight: '700', marginTop: 4 },
   bio: { color: '#E2E8F0', fontSize: 14, marginTop: 4, lineHeight: 19 },
