@@ -110,6 +110,7 @@ const clearFreshSignupFlag = () => {
 };
 
 export default function App() {
+  const { width: winWidth } = useWindowDimensions();
   const [isLoading, setIsLoading] = useState(true);
   const [bootError, setBootError] = useState('');
   const [session, setSession] = useState(null);
@@ -468,8 +469,6 @@ export default function App() {
       </GestureHandlerRootView>
     );
   }
-
-  const { width: winWidth } = useWindowDimensions();
   const isDesktop = winWidth >= 768;
   const showShellNav = PROTECTED_ROUTES.includes(currentRoute);
   const SHELL_NAV_ITEMS = [
