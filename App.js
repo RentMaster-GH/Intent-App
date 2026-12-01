@@ -44,6 +44,8 @@ const ROUTE_ALIASES = {
   DiscoveryScreen: 'Discovery',
   Auth: 'AuthPortal',
   Onboarding: 'SignupOnboarding',
+  ProfileSetup: 'SignupOnboarding',
+  ProfileSetupScreen: 'SignupOnboarding',
 };
 
 const resolveRouteName = (name) => ROUTE_ALIASES[name] || name;

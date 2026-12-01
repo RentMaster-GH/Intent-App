@@ -40,7 +40,7 @@ export default function LoginScreen({ navigation }) {
         console.log('Supabase auth bypass for testing:', err);
       }
 
-      navigation.navigate('ProfileSetup', { fullPhone });
+      navigation.navigate('SignupOnboarding', { fullPhone });
     }
   };
 
