@@ -122,6 +122,18 @@ export default function ActiveChatsScreen({ navigation }) {
       <Text style={styles.sectionTitle}>Active Conversations (Max 3, Global Rule)</Text>
       {loadError ? <Text style={{ color: '#FCA5A5', fontSize: 12, marginBottom: 12 }}>{loadError}</Text> : null}
 
+      {chats.length > 0 && (
+        <View style={{ backgroundColor: '#1E293B', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#334155', marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: '#FBBF24', fontWeight: '800', fontSize: 13 }}>🎯 Intentional Focus Slots: {Math.min(chats.length, 3)} / 3 Active</Text>
+            <Text style={{ color: '#34D399', fontSize: 11, fontWeight: '700' }}>Zero-Ghosting Mode</Text>
+          </View>
+          <View style={{ height: 6, backgroundColor: '#0F172A', borderRadius: 999, marginTop: 8, overflow: 'hidden' }}>
+            <View style={{ width: `${Math.min(100, Math.round((Math.min(chats.length, 3) / 3) * 100))}%`, height: '100%', backgroundColor: '#F59E0B', borderRadius: 999 }} />
+          </View>
+          <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 6 }}>Capping active chats at 3 keeps every conversation meaningful and leads to real dates.</Text>
+        </View>
+      )}
       {chats.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyEmoji}>💬</Text>

@@ -29,12 +29,18 @@ const formatCallLog = (text = '') => {
   return `${label} • ${mm}:${ss}`;
 };
 
-const ICEBREAKER_CARDS = ['☕ Suggest a 20-min coffee meetup', '🎨 Ask about their favorite weekend spot', '🎲 Play 2 Truths & 1 Lie', '🎵 What song is on repeat for you right now?'];
+const ICEBREAKER_CARDS = [
+  '💍 What does a healthy, intentional relationship look like to you?',
+  '☕ Suggest a 30-min coffee meetup this week',
+  '🧭 What are your top 2 non-negotiables in a partner?',
+  '🌍 What is your ideal Sunday afternoon or weekend ritual?'
+];
 const RECOMMENDED_DATE_SPOTS = [
-  { id: 'v1', name: 'Devoción Coffee & Vinyl Lounge', vibe: 'Cozy & Casual', category: 'coffee', rating: '4.9', address: '69 Grand St, Williamsburg', perk: '🎁 15% off with Intent' },
-  { id: 'v2', name: 'Apex Cocktail Bistro & Lounge', vibe: 'Romantic & Fine Dining', category: 'dining', rating: '4.8', address: '142 Market St, Downtown', perk: '🎁 Free Appetizer on First Date' },
-  { id: 'v3', name: 'Chelsea Contemporary Art Walk', vibe: 'Cultural & Quiet', category: 'art', rating: '4.9', address: '522 W 26th St, Chelsea', perk: '🎁 Complimentary Gallery Pass' },
-  { id: 'v4', name: 'Conservatory Scenic Garden Walk', vibe: 'Outdoor & Scenic', category: 'parks', rating: '4.9', address: 'Central Park East & 105th St', perk: '🎁 Free Entry' },
+  { id: 'v1', name: 'Vida e Caffè, East Legon', vibe: 'Cozy Coffee & Chat', category: 'coffee', rating: '4.9', address: 'Lagos Ave, East Legon, Accra', perk: '🛡️ Verified Public Safe Spot' },
+  { id: 'v2', name: 'Buka Restaurant, Osu', vibe: 'Warm Dinner & Culture', category: 'dining', rating: '4.9', address: '10th Lane, Osu, Accra', perk: '🎁 Priority Table via Intent' },
+  { id: 'v3', name: 'Jamestown Café & Gallery', vibe: 'Cultural & Creative', category: 'art', rating: '4.8', address: 'High Street, Jamestown, Accra', perk: '🎨 Art & Heritage Courtyard' },
+  { id: 'v4', name: 'Skybar 25, Airport City', vibe: 'Scenic Evening Lounge', category: 'dining', rating: '4.9', address: 'Villaggio Vista, Airport City, Accra', perk: '🌆 Panoramic City View' },
+  { id: 'v5', name: 'Aburi Botanical Gardens Walk', vibe: 'Outdoor & Scenic', category: 'parks', rating: '4.9', address: 'Aburi Ridge, Eastern Region', perk: '🌿 Peaceful Nature Stroll' },
 ];
 const FALLBACK_VENUE = RECOMMENDED_DATE_SPOTS[0];
 const PEOPLE_BY_ID = {
