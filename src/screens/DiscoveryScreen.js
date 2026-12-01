@@ -10,6 +10,7 @@ const DEMO_PREVIEW = [
 
 const CITY_FILTERS = ['All', 'Accra', 'Kumasi', 'Lagos', 'Tema'];
 const INTENT_FILTERS = ['All Intents', 'Long-term Relationship 💛', 'Marriage Minded 💍', 'Friendship First 🤝'];
+const VALUE_FILTERS = ['All Values', '🙏 Faith-Centered', '🌌 Atheist', '🤔 Agnostic', '👶 Wants Children', '💼 Ambition & Growth'];
 const INTENT_WEB_URL = 'https://intent-app-zeta.vercel.app';
 
 const normalizeProfile = (p) => {
@@ -27,6 +28,8 @@ const normalizeProfile = (p) => {
     city,
     location: location || null,
     intent: p.intent || null,
+    timeline: p.timeline || null,
+    values: Array.isArray(p.values) ? p.values : [],
     bio: p.bio || '',
     verified: Boolean(p.verified),
     img: photos.at(0) || null,
@@ -48,6 +51,7 @@ export default function DiscoveryScreen({ navigation, route }) {
   const [liking, setLiking] = useState(false);
   const [cityFilter, setCityFilter] = useState('All');
   const [intentFilter, setIntentFilter] = useState('All Intents');
+  const [valueFilter, setValueFilter] = useState('All Values');
   const [loadError, setLoadError] = useState('');
   // NEW: so empty state knows WHY it's empty
   const [matchedCount, setMatchedCount] = useState(0);

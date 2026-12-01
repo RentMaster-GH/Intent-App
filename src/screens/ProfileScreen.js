@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal, Switch, Alert, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../lib/supabase';
 
 // Never render a full email. v***@gmail.com only.
@@ -62,6 +63,23 @@ export default function ProfileScreen({ navigation, route, session }) {
   const [intent, setIntent] = useState(INTENTS[0]);
   const [timeline, setTimeline] = useState(TIMELINE_OPTIONS[0]);
   const [selectedTags, setSelectedTags] = useState(['🙏 Faith-Centered', '💼 Ambition & Growth']);
+  useEffect(() => {
+    (async () => {
+      try {
+        const saved = await AsyncStorage.getItem('intent_profile_values_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.timeline) setTimeline(parsed.timeline);
+          if (Array.isArray(parsed.selectedTags) && parsed.selectedTags.length) setSelectedTags(parsed.selectedTags);
+        }
+      } catch {}
+    })();
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.setItem('intent_profile_values_v1', JSON.stringify({ timeline, selectedTags })).catch(() => {});
+  }, [timeline, selectedTags]);
+
   const toggleAlignmentTag = (tag) => {
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : prev.length < 3 ? [...prev, tag] : [prev[1], prev[2], tag]
@@ -227,6 +245,8 @@ export default function ProfileScreen({ navigation, route, session }) {
         full_name: name.trim(),
         bio: bio.trim(),
         intent,
+        timeline,
+        values: selectedTags,
         location: location.trim(),
         city: locParts.at(0) || '',
         country: locParts.at(1) || '',
