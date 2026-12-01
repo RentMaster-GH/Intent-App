@@ -10,10 +10,20 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+
+const LIVENESS_POSES = [
+  '✌️ Hold up 2 fingers next to your cheek',
+  '👍 Give a clear thumbs-up inside the oval',
+  '👋 Wave one hand near your shoulder',
+  '😊 Tilt your head slightly left & smile',
+];
+
 export default function InAppKYCModal({ visible, onClose, onKycComplete }) {
+  const [posePrompt, setPosePrompt] = useState(() => LIVENESS_POSES[Math.floor(Math.random() * LIVENESS_POSES.length)]);
   const [kycStep, setKycStep] = useState(1); // 1: intro | 2: live camera | 3: scanning | 4: success
   const [capturedSelfie, setCapturedSelfie] = useState(null);
   const [cameraError, setCameraError] = useState(false);
@@ -31,6 +41,7 @@ export default function InAppKYCModal({ visible, onClose, onKycComplete }) {
       setKycStep(1);
       setCapturedSelfie(null);
       setCameraError(false);
+      setPosePrompt(LIVENESS_POSES[Math.floor(Math.random() * LIVENESS_POSES.length)]);
     }
   }, [visible]);
 
@@ -191,16 +202,22 @@ export default function InAppKYCModal({ visible, onClose, onKycComplete }) {
               <TouchableOpacity style={styles.primaryBtn} onPress={() => setKycStep(2)}>
                 <Text style={styles.primaryBtnText}>Activate Live Front Camera</Text>
               </TouchableOpacity>
+              <TouchableOpacity
+                style={{ marginTop: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: '#38BDF8', backgroundColor: '#0C4A6E' }}
+                onPress={() => Linking.openURL('https://credibleartisans.com')}
+              >
+                <Text style={{ color: '#7DD3FC', fontSize: 12, fontWeight: '800', textAlign: 'center' }}>🛡️ Sync Sovereign KYC Badge via id.soul ↗</Text>
+              </TouchableOpacity>
             </View>
           )}
 
           {/* STEP 2: LIVE WEBRTC CAMERA VIEWFINDER */}
           {kycStep === 2 && (
             <View style={styles.stepContainer}>
-              <Text style={styles.stepTitle}>Position Your Face in Oval</Text>
-              <Text style={styles.stepSub}>
-                Center your face inside the yellow guide oval and smile!
-              </Text>
+              <Text style={styles.stepTitle}>Live Liveness Pose Check</Text>
+              <View style={{ backgroundColor: 'rgba(245, 158, 11, 0.18)', borderWidth: 1, borderColor: '#FBBF24', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 10 }}>
+                <Text style={{ color: '#FDE68A', fontSize: 13, fontWeight: '800', textAlign: 'center' }}>Challenge: {posePrompt}</Text>
+              </View>
 
               <View style={styles.cameraBox}>
                 {isCameraLoading && (
