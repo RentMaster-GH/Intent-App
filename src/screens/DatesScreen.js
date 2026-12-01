@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Linking, Share } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Linking, Share } from 'react-native';
 import { Image } from 'expo-image';
 import { supabase } from '../lib/supabase';
 
@@ -66,12 +67,50 @@ export default function DatesScreen({ navigation }) {
     }
   };
 
+  const GLOBAL_DATE_CITIES = ['All', 'Accra', 'London', 'New York', 'Lagos', 'Toronto', 'Nairobi', 'Johannesburg', 'Dubai'];
+
   const CURATED_VENUES = [
-    { name: 'Buka Restaurant, Osu', tag: 'Warm Dinner • Public' },
-    { name: 'Vida e Caffè, East Legon', tag: 'Coffee & Conversation' },
-    { name: 'Jamestown Café, Accra', tag: 'Art & Culture Date' },
-    { name: 'Skybar 25, Airport City', tag: 'Rooftop Evening' },
+    { name: 'Vida e Caffè, East Legon, Accra', city: 'Accra', tag: '🇬🇭 Coffee & Conversation • Public' },
+    { name: 'Buka Restaurant, Osu, Accra', city: 'Accra', tag: '🇬🇭 Warm Dinner & Culture • Public' },
+    { name: 'Jamestown Café, Accra', city: 'Accra', tag: '🇬🇭 Art & Heritage Courtyard' },
+    { name: 'Dishoom Covent Garden, London', city: 'London', tag: '🇬🇧 Iconic Dinner & Chai • Public' },
+    { name: 'Southbank Centre Riverside Café, London', city: 'London', tag: '🇬🇧 Scenic Thames Walk & Coffee' },
+    { name: 'Devoción Coffee, Williamsburg, New York', city: 'New York', tag: '🇺🇸 Cozy Coffee & Greenery • Public' },
+    { name: 'Bryant Park Grill & Walk, New York', city: 'New York', tag: '🇺🇸 Central Midtown Public Spot' },
+    { name: 'Art Café, Victoria Island, Lagos', city: 'Lagos', tag: '🇳🇬 Creative Coffee & Bistro' },
+    { name: 'Balzac’s Coffee, Distillery District, Toronto', city: 'Toronto', tag: '🇨🇦 Historic Pedestrian Walk' },
+    { name: 'Artcaffe, Westlands, Nairobi', city: 'Nairobi', tag: '🇰🇪 Welcoming Café & Lounge' },
+    { name: 'Tashas, Sandton City, Johannesburg', city: 'Johannesburg', tag: '🇿🇦 Bright Public Café & Dining' },
+    { name: 'Arabian Tea House, Al Fahidi, Dubai', city: 'Dubai', tag: '🇦🇪 Cultural Courtyard & Tea' },
   ];
+
+  const [selectedDateCity, setSelectedDateCity] = useState('All');
+  const [customVenueInput, setCustomVenueInput] = useState('');
+  const [savedCustomVenues, setSavedCustomVenues] = useState([]);
+
+  useEffect(() => {
+    AsyncStorage.getItem('intent_custom_date_spots_v1').then((raw) => {
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSavedCustomVenues(parsed);
+      }
+    }).catch(() => {});
+  }, []);
+
+  const handleAddCustomVenue = () => {
+    const clean = customVenueInput.trim();
+    if (!clean) return;
+    const next = [clean, ...savedCustomVenues.filter((v) => v.toLowerCase() !== clean.toLowerCase())].slice(0, 12);
+    setSavedCustomVenues(next);
+    setCustomVenueInput('');
+    AsyncStorage.setItem('intent_custom_date_spots_v1', JSON.stringify(next)).catch(() => {});
+  };
+
+  const handleRemoveCustomVenue = (name) => {
+    const next = savedCustomVenues.filter((v) => v !== name);
+    setSavedCustomVenues(next);
+    AsyncStorage.setItem('intent_custom_date_spots_v1', JSON.stringify(next)).catch(() => {});
+  };
 
   const handlePostDateCheckIn = (d) => {
     Alert.alert(
@@ -171,9 +210,69 @@ export default function DatesScreen({ navigation }) {
 
 
       <View style={styles.venueBox}>
-        <Text style={styles.venueBoxTitle}>✨ Curated Public First-Date Spots (Accra)</Text>
-        <Text style={styles.venueBoxSub}>Safe, welcoming public venues for intentional first meetings — tap to open Maps or book a ride.</Text>
-        {CURATED_VENUES.map((v) => (
+        <Text style={styles.venueBoxTitle}>🌍 Global Curated Public First-Date Spots</Text>
+        <Text style={styles.venueBoxSub}>Safe, welcoming public venues worldwide — or enter any custom spot below to locate it on Maps.</Text>
+
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+          <TextInput
+            value={customVenueInput}
+            onChangeText={setCustomVenueInput}
+            placeholder="Enter your own date spot & city (e.g. Café Kitsuné, Paris)..."
+            placeholderTextColor="#64748B"
+            style={{ flex: 1, backgroundColor: '#0F172A', color: '#F8FAFC', borderRadius: 10, borderWidth: 1, borderColor: '#334155', paddingHorizontal: 10, paddingVertical: 8, fontSize: 12 }}
+          />
+          <TouchableOpacity
+            style={[styles.smallBtn, { borderColor: '#38BDF8', backgroundColor: '#0C4A6E', justifyContent: 'center' }]}
+            onPress={() => { if (customVenueInput.trim()) handleMaps(customVenueInput.trim()); }}
+          >
+            <Text style={[styles.smallBtnText, { color: '#7DD3FC' }]}>📍 Map</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.smallBtn, { borderColor: '#34D399', backgroundColor: '#064E3B', justifyContent: 'center' }]}
+            onPress={handleAddCustomVenue}
+          >
+            <Text style={[styles.smallBtnText, { color: '#6EE7B7' }]}>+ Save</Text>
+          </TouchableOpacity>
+        </View>
+
+        {savedCustomVenues.length > 0 && (
+          <View style={{ marginBottom: 10, padding: 10, borderRadius: 12, backgroundColor: '#0F172A', borderWidth: 1, borderColor: '#334155' }}>
+            <Text style={{ color: '#6EE7B7', fontWeight: '800', fontSize: 11.5, marginBottom: 6 }}>📌 Your Saved Custom Date Spots ({savedCustomVenues.length})</Text>
+            {savedCustomVenues.map((cv) => (
+              <View key={cv} style={styles.venueRow}>
+                <Text style={[styles.venueRowName, { flex: 1 }]}>{cv}</Text>
+                <TouchableOpacity style={styles.smallBtn} onPress={() => handleMaps(cv)}>
+                  <Text style={styles.smallBtnText}>📍 Map</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.smallBtn, styles.cancelBtn]} onPress={() => handleRemoveCustomVenue(cv)}>
+                  <Text style={styles.smallBtnText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
+          {GLOBAL_DATE_CITIES.map((city) => (
+            <TouchableOpacity
+              key={city}
+              onPress={() => setSelectedDateCity(city)}
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 999,
+                marginRight: 6,
+                backgroundColor: selectedDateCity === city ? '#F97316' : '#0F172A',
+                borderWidth: 1,
+                borderColor: selectedDateCity === city ? '#FBBF24' : '#334155',
+              }}
+            >
+              <Text style={{ color: selectedDateCity === city ? '#FFF' : '#CBD5E1', fontSize: 11, fontWeight: '800' }}>{city}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {CURATED_VENUES.filter((v) => selectedDateCity === 'All' || v.city === selectedDateCity).map((v) => (
           <View key={v.name} style={styles.venueRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.venueRowName}>{v.name}</Text>
@@ -184,6 +283,7 @@ export default function DatesScreen({ navigation }) {
             </TouchableOpacity>
           </View>
         ))}
+
         <View style={[styles.btnRow, { marginTop: 12 }]}>
           <TouchableOpacity style={[styles.smallBtn, { borderColor: '#34D399', backgroundColor: '#064E3B' }]} onPress={() => Linking.openURL('https://credibleartisans.com')}>
             <Text style={[styles.smallBtnText, { color: '#6EE7B7' }]}>🚖 Book Ride (ride.soul)</Text>

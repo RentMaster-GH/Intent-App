@@ -37,11 +37,12 @@ const ICEBREAKER_CARDS = [
   '🌍 What is your ideal Sunday afternoon or weekend ritual?'
 ];
 const RECOMMENDED_DATE_SPOTS = [
-  { id: 'v1', name: 'Vida e Caffè, East Legon', vibe: 'Cozy Coffee & Chat', category: 'coffee', rating: '4.9', address: 'Lagos Ave, East Legon, Accra', perk: '🛡️ Verified Public Safe Spot' },
-  { id: 'v2', name: 'Buka Restaurant, Osu', vibe: 'Warm Dinner & Culture', category: 'dining', rating: '4.9', address: '10th Lane, Osu, Accra', perk: '🎁 Priority Table via Intent' },
-  { id: 'v3', name: 'Jamestown Café & Gallery', vibe: 'Cultural & Creative', category: 'art', rating: '4.8', address: 'High Street, Jamestown, Accra', perk: '🎨 Art & Heritage Courtyard' },
-  { id: 'v4', name: 'Skybar 25, Airport City', vibe: 'Scenic Evening Lounge', category: 'dining', rating: '4.9', address: 'Villaggio Vista, Airport City, Accra', perk: '🌆 Panoramic City View' },
-  { id: 'v5', name: 'Aburi Botanical Gardens Walk', vibe: 'Outdoor & Scenic', category: 'parks', rating: '4.9', address: 'Aburi Ridge, Eastern Region', perk: '🌿 Peaceful Nature Stroll' },
+  { id: 'v1', name: 'Vida e Caffè, East Legon', vibe: 'Cozy Coffee & Chat', category: 'coffee', rating: '4.9', address: 'Lagos Ave, East Legon, Accra, Ghana', perk: '🛡️ Verified Public Safe Spot' },
+  { id: 'v2', name: 'Buka Restaurant, Osu', vibe: 'Warm Dinner & Culture', category: 'dining', rating: '4.9', address: '10th Lane, Osu, Accra, Ghana', perk: '🎁 Priority Table via Intent' },
+  { id: 'v3', name: 'Dishoom Covent Garden', vibe: 'Iconic Dinner & Chai', category: 'dining', rating: '4.9', address: '12 Upper St Martin’s Ln, London, UK', perk: '🛡️ Verified Global Safe Spot' },
+  { id: 'v4', name: 'Devoción Coffee & Lounge', vibe: 'Cozy Coffee & Greenery', category: 'coffee', rating: '4.9', address: '69 Grand St, Brooklyn, New York, USA', perk: '🛡️ Verified Global Safe Spot' },
+  { id: 'v5', name: 'Art Café, Victoria Island', vibe: 'Creative Coffee & Bistro', category: 'coffee', rating: '4.8', address: '282 Akin Olugbade St, Lagos, Nigeria', perk: '🎨 Art & Café Lounge' },
+  { id: 'v6', name: 'Artcaffe Westlands', vibe: 'Welcoming Café & Dining', category: 'coffee', rating: '4.8', address: 'Westlands, Nairobi, Kenya', perk: '🛡️ Verified Global Safe Spot' },
 ];
 const FALLBACK_VENUE = RECOMMENDED_DATE_SPOTS[0];
 const PEOPLE_BY_ID = {
