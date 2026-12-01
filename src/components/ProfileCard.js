@@ -11,6 +11,15 @@ export default function ProfileCard({ profile, onLike, onPass }) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [viewerVisible, setViewerVisible] = useState(false);
 
+  const alignmentScore = useMemo(() => {
+    if (!profile) return 85;
+    let score = 82;
+    if (profile.verified) score += 8;
+    if (profile.intent && /marriage|long-term|serious/i.test(profile.intent)) score += 6;
+    if (profile.bio && profile.bio.length > 18) score += 3;
+    return Math.min(99, score);
+  }, [profile]);
+
   // Up to 6 photos. Fallback: photos[] -> img -> avatar_url -> photo_url
   const photos = useMemo(() => {
     if (!profile) return [];
@@ -94,6 +103,9 @@ export default function ProfileCard({ profile, onLike, onPass }) {
                 <Text style={styles.verifiedBadgeText}>Verified</Text>
               </View>
             ) : null}
+            <View style={styles.intentScoreBadge}>
+              <Text style={styles.intentScoreText}>💛 {alignmentScore}% Intent</Text>
+            </View>
           </View>
           {profile.intent ? <Text style={styles.intent}>{profile.intent}</Text> : null}
           {profile.bio ? <Text style={styles.bio} numberOfLines={2}>{profile.bio}</Text> : null}
@@ -134,6 +146,8 @@ const styles = StyleSheet.create({
   infoOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, paddingTop: 48, backgroundColor: 'rgba(0,0,0,0.35)', zIndex: 5 },
   verifiedBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(16, 185, 129, 0.22)', borderWidth: 1, borderColor: 'rgba(52, 211, 153, 0.5)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   verifiedBadgeText: { color: '#6EE7B7', fontSize: 11, fontWeight: '800' },
+  intentScoreBadge: { backgroundColor: 'rgba(245, 158, 11, 0.25)', borderWidth: 1, borderColor: 'rgba(251, 191, 36, 0.6)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  intentScoreText: { color: '#FDE68A', fontSize: 11, fontWeight: '800' },
   name: { color: '#FFF', fontSize: 24, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   intent: { color: '#FBBF24', fontSize: 13, fontWeight: '700', marginTop: 4 },
   bio: { color: '#E2E8F0', fontSize: 14, marginTop: 4, lineHeight: 19 },

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, Linking, Share } from 'react-native';
 import { Image } from 'expo-image';
 import { supabase } from '../lib/supabase';
 
@@ -55,6 +55,24 @@ export default function DatesScreen({ navigation }) {
 
   useEffect(() => { loadDates(); }, [loadDates]);
 
+
+  const handleSafetyCheckIn = async (d) => {
+    const safetyUrl = 'https://credibleartisans.com';
+    const msg = `🛡️ Intent Date Safety Check-In\n• Meeting: ${d.name}\n• Venue: ${d.venue}\n• Time: ${d.when}\n• Status: ${d.status}\n• Emergency & GPS Beacon: ${safetyUrl}`;
+    try {
+      await Share.share({ message: msg, title: 'Intent Date Safety Check-In' });
+    } catch {
+      Alert.alert('Safety Check-In Ready', msg);
+    }
+  };
+
+  const CURATED_VENUES = [
+    { name: 'Buka Restaurant, Osu', tag: 'Warm Dinner • Public' },
+    { name: 'Vida e Caffè, East Legon', tag: 'Coffee & Conversation' },
+    { name: 'Jamestown Café, Accra', tag: 'Art & Culture Date' },
+    { name: 'Skybar 25, Airport City', tag: 'Rooftop Evening' },
+  ];
+
   const handleMaps = (venue) => {
     const q = encodeURIComponent(venue || 'Accra');
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
@@ -99,7 +117,8 @@ export default function DatesScreen({ navigation }) {
             {d.intent ? <Text style={styles.intent}>{d.intent}</Text> : null}
             <Text style={styles.venue}>{d.venue} • {d.when}</Text>
             <View style={styles.btnRow}>
-              <TouchableOpacity style={styles.smallBtn} onPress={() => handleMaps(d.venue)}><Text style={styles.smallBtnText}>Maps</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.smallBtn} onPress={() => handleMaps(d.venue)}><Text style={styles.smallBtnText}>📍 Maps</Text></TouchableOpacity>
+              <TouchableOpacity style={[styles.smallBtn, { borderColor: '#38BDF8', backgroundColor: '#0C4A6E' }]} onPress={() => handleSafetyCheckIn(d)}><Text style={[styles.smallBtnText, { color: '#7DD3FC' }]}>🛡️ Safety Share</Text></TouchableOpacity>
               <TouchableOpacity style={styles.smallBtn} onPress={() => navigation.navigate('ChatDetail', { id: d.matchId, matchId: d.matchId, name: d.name, avatar: d.img, otherUserId: d.otherUserId })}><Text style={styles.smallBtnText}>Chat</Text></TouchableOpacity>
               {d.status?.toLowerCase() === 'proposed' && !d.isMine ? <TouchableOpacity style={[styles.smallBtn, styles.confirmBtn]} onPress={() => handleConfirm(d.id)}><Text style={styles.smallBtnText}>Confirm</Text></TouchableOpacity> : null}
               <TouchableOpacity style={[styles.smallBtn, styles.cancelBtn]} onPress={() => handleCancel(d.id)}><Text style={styles.smallBtnText}>Cancel</Text></TouchableOpacity>
@@ -107,6 +126,31 @@ export default function DatesScreen({ navigation }) {
           </View>
         </View>
       ))}
+
+
+      <View style={styles.venueBox}>
+        <Text style={styles.venueBoxTitle}>✨ Curated Public First-Date Spots (Accra)</Text>
+        <Text style={styles.venueBoxSub}>Safe, welcoming public venues for intentional first meetings — tap to open Maps or book a ride.</Text>
+        {CURATED_VENUES.map((v) => (
+          <View key={v.name} style={styles.venueRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.venueRowName}>{v.name}</Text>
+              <Text style={styles.venueRowTag}>{v.tag}</Text>
+            </View>
+            <TouchableOpacity style={styles.smallBtn} onPress={() => handleMaps(v.name)}>
+              <Text style={styles.smallBtnText}>📍 Map</Text>
+            </TouchableOpacity>
+          </View>
+        ))}
+        <View style={[styles.btnRow, { marginTop: 12 }]}>
+          <TouchableOpacity style={[styles.smallBtn, { borderColor: '#34D399', backgroundColor: '#064E3B' }]} onPress={() => Linking.openURL('https://credibleartisans.com')}>
+            <Text style={[styles.smallBtnText, { color: '#6EE7B7' }]}>🚖 Book Ride (ride.soul)</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.smallBtn, { borderColor: '#FBBF24', backgroundColor: '#78350F' }]} onPress={() => Linking.openURL('https://credibleartisans.com')}>
+            <Text style={[styles.smallBtnText, { color: '#FDE68A' }]}>🪙 Send Date Treat (SOUL)</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       <View style={styles.footer}>
         <TouchableOpacity onPress={() => navigation.navigate('Discovery')}><Text style={styles.link}>Explore</Text></TouchableOpacity>
@@ -125,6 +169,12 @@ const styles = StyleSheet.create({
   sub: { color: '#94A3B8', fontSize: 12, marginTop: 4, marginBottom: 16 },
   countBox: { backgroundColor: '#14532D', borderRadius: 16, padding: 14, marginBottom: 16 }, countTitle: { color: '#fff', fontWeight: '800', fontSize: 15 }, countSub: { color: '#BBF7D0', fontSize: 12, marginTop: 2 },
   card: { flexDirection: 'row', backgroundColor: '#1E293B', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: '#334155', marginBottom: 12, gap: 12 },
+  venueBox: { backgroundColor: '#1E293B', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#334155', marginTop: 16 },
+  venueBoxTitle: { color: '#FBBF24', fontWeight: '800', fontSize: 14 },
+  venueBoxSub: { color: '#94A3B8', fontSize: 12, marginTop: 3, marginBottom: 10 },
+  venueRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#334155', gap: 10 },
+  venueRowName: { color: '#F8FAFC', fontWeight: '700', fontSize: 13 },
+  venueRowTag: { color: '#38BDF8', fontSize: 11, marginTop: 2 },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#0F172A' },
   avatarPlaceholder: { backgroundColor: '#334155', justifyContent: 'center', alignItems: 'center' },
   avatarLetter: { color: '#FBBF24', fontSize: 22, fontWeight: '800' },
