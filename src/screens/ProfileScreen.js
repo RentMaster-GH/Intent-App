@@ -128,8 +128,6 @@ export default function ProfileScreen({ navigation, route, session }) {
   const [showOnDiscovery, setShowOnDiscovery] = useState(true);
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [newPassword, setNewPassword] = useState('');
-  const [timeline, setTimeline] = useState('Dating to Marry (1–2 yrs) 💛');
-  const [selectedTags, setSelectedTags] = useState(['🙏 Faith-Centered', '👶 Wants Children']);
   const [voiceAudioUrl, setVoiceAudioUrl] = useState('');
   const [commStyle, setCommStyle] = useState(COMM_STYLES[0]);
   const [friendVouch, setFriendVouch] = useState('');
@@ -152,7 +150,7 @@ export default function ProfileScreen({ navigation, route, session }) {
 
   const handleShareVouchRequest = async () => {
     const cleanSlug = encodeURIComponent((name || 'member').trim().toLowerCase().replace(/s+/g, '-'));
-    const vouchUrl = `https://vercel.app${cleanSlug}`;
+    const vouchUrl = `https://vercel.app{cleanSlug}`;
     const msg = `🤝 Hey! Can you leave a quick 1-line character vouch for my Intent App profile (${name || 'me'})? It helps verify genuine people dating with purpose: ${vouchUrl}`;
     try {
       await Share.share({ message: msg, title: 'Request Intent Circle Vouch' });
@@ -180,11 +178,7 @@ export default function ProfileScreen({ navigation, route, session }) {
     AsyncStorage.setItem('intent_profile_values_v1', JSON.stringify({ timeline, selectedTags, voiceAudioUrl })).catch(() => {});
   }, [timeline, selectedTags, voiceAudioUrl]);
 
-  const toggleAlignmentTag = (tag) => {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : prev.length < 3 ? [...prev, tag] : [prev[1], prev[2], tag]
-    );
-  };
+  
 
   const toggleMicRecording = async () => {
     if (isRecordingMic) {
