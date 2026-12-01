@@ -61,6 +61,8 @@ export default function DiscoveryScreen({ navigation, route }) {
   const [matchedCount, setMatchedCount] = useState(0);
   const [totalOnIntent, setTotalOnIntent] = useState(0);
   const [seenCount, setSeenCount] = useState(0);
+  const [seenPeople, setSeenPeople] = useState([]);
+  const [showLikedModal, setShowLikedModal] = useState(false);
   const mountedRef = useRef(true);
 
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
@@ -161,9 +163,21 @@ export default function DiscoveryScreen({ navigation, route }) {
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.share) { await navigator.share({ title: 'Intent', text: message, url: INTENT_WEB_URL }); return; }
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) { await navigator.clipboard.writeText(INTENT_WEB_URL); Alert.alert('Link copied', 'Share it with a friend — they will appear here when they join.'); return; }
       await (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard
-      ? navigator.clipboard.writeText('https://vercel.app').then(() => window.alert('Invite link copied to clipboard: https://vercel.app'))
+      ? navigator.clipboard.writeText('https://intent-app-zeta.vercel.app').then(() => window.alert('Invite link copied to clipboard: https://intent-app-zeta.vercel.app'))
       : Share.share({ message }));
     } catch (e) {}
+  };
+
+  
+  const handleUnlikeAndRediscover = async (targetPerson) => {
+    if (!myId || !targetPerson?.id) return;
+    try {
+      await supabase.from('likes').delete().eq('liker_id', myId).eq('liked_id', targetPerson.id);
+      setShowLikedModal(false);
+      await loadPeople();
+    } catch (e) {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') window.alert('Could not reset like: ' + (e?.message || 'Error'));
+    }
   };
 
   const handleClearFilters = () => { setCityFilter('All'); setIntentFilter('All Intents'); setIndex(0); };
@@ -177,7 +191,7 @@ export default function DiscoveryScreen({ navigation, route }) {
     const isTrulyEmpty = totalOnIntent === 0 && !hasChats;
     return (
       <ScrollView style={styles.wrap} contentContainerStyle={styles.c} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F97316" />}>
-        <View style={styles.header}><Text style={styles.logo}>INTENT</Text><TouchableOpacity style={styles.profileBtn} onPress={() => navigation.navigate('Profile')}><Text style={styles.profileBtnText}>👤 Profile</Text></TouchableOpacity></View>
+        <View style={styles.header}><Text style={styles.logo}>INTENT</Text><View style={{ flexDirection: 'row', gap: 8 }}>{seenPeople.length > 0 && (<TouchableOpacity style={[styles.profileBtn, { borderColor: '#FBBF24' }]} onPress={() => setShowLikedModal((v) => !v)}><Text style={styles.profileBtnText}>💛 Liked ({seenPeople.length})</Text></TouchableOpacity>)}<TouchableOpacity style={styles.profileBtn} onPress={() => navigation.navigate('Profile')}><Text style={styles.profileBtnText}>👤 Profile</Text></TouchableOpacity></View></View>
         <Text style={styles.title}>Discovery</Text>
         <Text style={styles.sub}>People near you — max 3 active chats worldwide.{isDemo ? ' Preview Mode' : ''}</Text>
         <View style={styles.emptyCard}>
@@ -191,6 +205,45 @@ export default function DiscoveryScreen({ navigation, route }) {
           {isFilteredOut ? <TouchableOpacity style={styles.clearBtn} onPress={handleClearFilters}><Text style={styles.clearBtnText}>Clear Filters</Text></TouchableOpacity> : null}
           <TouchableOpacity style={styles.clearBtn} onPress={() => navigation.navigate('Profile')}><Text style={styles.clearBtnText}>Complete Your Profile →</Text></TouchableOpacity>
         </View>
+
+        {seenPeople.length > 0 && (
+          <View style={{ backgroundColor: '#1E293B', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#334155', marginTop: 14 }}>
+            <Text style={{ color: '#FBBF24', fontWeight: '900', fontSize: 14, marginBottom: 4 }}>💛 People You Liked &amp; Matched ({seenPeople.length})</Text>
+            <Text style={{ color: '#94A3B8', fontSize: 11.5, marginBottom: 10 }}>View everyone you’ve liked so far — open active chats or move someone back to Discovery.</Text>
+            {seenPeople.map((sp) => {
+              const mId = matchIdByUser[sp.id];
+              return (
+                <View key={sp.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#334155', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#F8FAFC', fontWeight: '800', fontSize: 13.5 }}>{sp.name}{sp.age ? `, ${sp.age}` : ''} {sp.verified ? '✓' : ''}</Text>
+                    <Text style={{ color: mId ? '#34D399' : '#FBBF24', fontSize: 11, fontWeight: '700', marginTop: 2 }}>
+                      {mId ? '💬 Mutual Match • Ready to Chat' : '⏳ Liked • Waiting for them to like you back'}
+                    </Text>
+                    {sp.intent ? <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 1 }}>{sp.intent}</Text> : null}
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {mId ? (
+                      <TouchableOpacity
+                        onPress={() => navigation.navigate('ChatDetail', { id: mId, matchId: mId, name: sp.name, avatar: sp.img, img: sp.img, intent: sp.intent, location: sp.location, otherUserId: sp.id })}
+                        style={{ backgroundColor: '#10B981', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9 }}
+                      >
+                        <Text style={{ color: '#022C22', fontSize: 11.5, fontWeight: '800' }}>💬 Chat</Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <TouchableOpacity
+                        onPress={() => handleUnlikeAndRediscover(sp)}
+                        style={{ backgroundColor: '#0F172A', borderWidth: 1, borderColor: '#38BDF8', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9 }}
+                      >
+                        <Text style={{ color: '#7DD3FC', fontSize: 11, fontWeight: '800' }}>↺ Re-Discover</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
+
         <View style={styles.footer}><TouchableOpacity onPress={() => navigation.navigate('ActiveChats')}><Text style={styles.link}>Chats →</Text></TouchableOpacity><TouchableOpacity onPress={() => navigation.navigate('Profile')}><Text style={styles.link}>Profile →</Text></TouchableOpacity><TouchableOpacity onPress={() => navigation.navigate('SettingsPortal')}><Text style={styles.link}>Settings →</Text></TouchableOpacity></View>
       </ScrollView>
     );
@@ -205,7 +258,7 @@ export default function DiscoveryScreen({ navigation, route }) {
       {loadError ? <Text style={styles.errorText}>⚠️ {loadError}</Text> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow}>{CITY_FILTERS.map((c) => (<TouchableOpacity key={c} style={[styles.filterChip, cityFilter === c && styles.filterChipActive]} onPress={() => { setCityFilter(c); setIndex(0); }}><Text style={[styles.filterText, cityFilter === c && styles.filterTextActive]}>{c}</Text></TouchableOpacity>))}</ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.filterRow, { marginTop: 8 }]}>{INTENT_FILTERS.map((it) => (<TouchableOpacity key={it} style={[styles.filterChip, intentFilter === it && styles.filterChipActive]} onPress={() => { setIntentFilter(it); setIndex(0); }}><Text style={[styles.filterText, intentFilter === it && styles.filterTextActive]}>{it}</Text></TouchableOpacity>))}</ScrollView>
-      <ProfileCard key={person.id} profile={person} onLike={handleLike} onPass={handlePass} />
+      {showLikedModal ? likedListCard : <ProfileCard key={person.id} profile={person} onLike={handleLike} onPass={handlePass} />}
       <View style={styles.detailsCard}>
         <Text style={styles.name}>{person.name}{person.age ? `, ${person.age}` : ''} ✓</Text>
         {person.intent ? <Text style={styles.intent}>{person.intent}</Text> : null}
