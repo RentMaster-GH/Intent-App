@@ -158,14 +158,42 @@ export default function DiscoveryScreen({ navigation, route }) {
   };
 
   const handleShareIntent = async () => {
-    const message = `Intent — Date with intention 💛\nFind people who actually want something real.\n${INTENT_WEB_URL}`;
+    const shareUrl = "https://vercel.app";
+    const message = `Intent — Date with intention 💛\nFind people who actually want something real.\n${shareUrl}`;
     try {
-      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.share) { await navigator.share({ title: 'Intent', text: message, url: INTENT_WEB_URL }); return; }
-      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) { await navigator.clipboard.writeText(INTENT_WEB_URL); Alert.alert('Link copied', 'Share it with a friend — they will appear here when they join.'); return; }
-      await (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard
-      ? navigator.clipboard.writeText('https://intent-app-zeta.vercel.app').then(() => window.alert('Invite link copied to clipboard: https://intent-app-zeta.vercel.app'))
-      : Share.share({ message }));
-    } catch (e) {}
+      if (Platform.OS === "web" && typeof navigator !== "undefined") {
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(message);
+            copied = true;
+          } catch {}
+        }
+        if (!copied && typeof document !== "undefined") {
+          const ta = document.createElement("textarea");
+          ta.value = message;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { copied = document.execCommand("copy"); } catch {}
+          document.body.removeChild(ta);
+        }
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: "Intent — Date With Purpose", text: message, url: shareUrl });
+            return;
+          } catch {}
+        }
+        if (typeof window !== "undefined") {
+          window.alert(`✅ Invite link copied to clipboard!\n\n${shareUrl}\n\nPaste and share it with friends so they appear in Discovery.`);
+        }
+        return;
+      }
+      await Share.share({ message });
+    } catch {
+      Alert.alert("Share Intent 💛", message);
+    }
   };
 
   
