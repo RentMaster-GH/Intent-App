@@ -244,7 +244,7 @@ export default function SettingsPortalScreen({ navigation }) {
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={[styles.content, { paddingBottom: 64 }]} showsVerticalScrollIndicator={true}>
         {saving ? <Text style={styles.savingText}>Saving...</Text> : null}
         {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
 
@@ -379,7 +379,7 @@ export default function SettingsPortalScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0F172A' },
+  container: { flex: 1, minHeight: 0, height: Platform.OS === 'web' ? '100vh' : '100%', backgroundColor: '#0F172A' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#1E293B' },
   backButton: { color: '#FBBF24', fontSize: 16, fontWeight: '700' },
   headerTitle: { fontSize: 16, fontWeight: '900', color: '#F8FAFC', letterSpacing: 2 },
