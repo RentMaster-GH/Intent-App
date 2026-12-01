@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -9,233 +9,121 @@ import {
   SafeAreaView,
   TextInput,
   Alert,
-  Platform,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
-// 🔑 Your Live Production Paystack Key
-const PAYSTACK_PUBLIC_KEY = 'pk_live_1ce038da68ee109f5e603f5b816613d9cf261be5';
-const GHS_EXCHANGE_RATE = 15; // $1 USD = GH₵ 15
+import { PRISM_CURRENCIES, formatPrismAmount } from '../data/prismCurrencies';
 
 const DONATION_PRESETS = [
-  { id: 'p1', usd: 5, ghs: 75, label: '🌱 Supporter', desc: 'Sponsors 1 survivor\'s monthly community access' },
-  { id: 'p2', usd: 15, ghs: 225, label: '🛡️ Guardian', desc: 'Funds a trauma-informed recovery workshop' },
-  { id: 'p3', usd: 50, ghs: 750, label: '👑 Champion', desc: 'Subsidizes 1-on-1 counseling for survivors in need' },
+  { id: 'p1', usd: 5, label: '🌱 Supporter', desc: "Sponsors 1 survivor's monthly community access" },
+  { id: 'p2', usd: 15, label: '🛡️ Guardian', desc: 'Funds a trauma-informed recovery workshop' },
+  { id: 'p3', usd: 50, label: '👑 Champion', desc: 'Subsidizes 1-on-1 counseling for survivors in need' },
 ];
 
-export default function EmpathDonateModal({ visible, onClose, donorEmail = 'supporter@intent-dating.com' }) {
+export default function EmpathDonateModal({ visible, onClose }) {
   const [selectedPreset, setSelectedPreset] = useState(DONATION_PRESETS[0]);
   const [customUsd, setCustomUsd] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'momo'
-  const [showProfileBadge, setShowProfileBadge] = useState(true);
-
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const script = document.createElement('script');
-      script.src = 'https://js.paystack.co/v1/inline.js';
-      script.async = true;
-      document.body.appendChild(script);
-
-      const styleId = 'donate-modal-scrollbar';
-      if (!document.getElementById(styleId)) {
-        const style = document.createElement('style');
-        style.id = styleId;
-        style.innerHTML = `
-          ::-webkit-scrollbar {
-            width: 8px !important;
-          }
-          ::-webkit-scrollbar-track {
-            background: #0F172A !important;
-          }
-          ::-webkit-scrollbar-thumb {
-            background: #F97316 !important;
-            border-radius: 4px !important;
-          }
-          ::-webkit-scrollbar-thumb:hover {
-            background: #FBBF24 !important;
-          }
-        `;
-        document.head.appendChild(style);
-      }
-    }
-  }, []);
+  const [currency, setCurrency] = useState('GHS');
+  const [showCurrencyList, setShowCurrencyList] = useState(false);
 
   const getFinalUsdAmount = () => {
-    if (customUsd && !isNaN(parseFloat(customUsd))) {
-      return parseFloat(customUsd);
-    }
-    return selectedPreset.usd;
+    const parsed = parseFloat(customUsd);
+    return !isNaN(parsed) && parsed > 0 ? parsed : selectedPreset.usd;
   };
 
-  const getGhsAmount = (usdVal) => {
-    return Math.round(usdVal * GHS_EXCHANGE_RATE);
-  };
-
-  const handleProcessDonation = () => {
+  const handleEcosystemDonation = () => {
     const usdAmount = getFinalUsdAmount();
-    const ghsAmount = getGhsAmount(usdAmount);
-    const amountInPesewas = ghsAmount * 100;
-    const isMomo = paymentMethod === 'momo';
+    const displayAmt = formatPrismAmount(usdAmount, currency);
+    const soulAmount = Math.round(usdAmount * 37.5);
+    const giveUrl = `https://credibleartisans.com{soulAmount}&currency=${encodeURIComponent(currency)}`;
 
-    if (Platform.OS === 'web' && window.PaystackPop) {
-      const handler = window.PaystackPop.setup({
-        key: PAYSTACK_PUBLIC_KEY,
-        email: donorEmail,
-        amount: amountInPesewas,
-        currency: 'GHS',
-        channels: isMomo ? ['mobile_money'] : ['card', 'bank_transfer', 'apple_pay'],
-        ref: 'DONATE_EMPATH_' + Math.floor(Math.random() * 1000000000 + 1),
-        onClose: function () {
-          Alert.alert('Donation Cancelled', 'Thank you for considering supporting our cause.');
+    Alert.alert(
+      '🪙 Sovereign Ecosystem Donation (0% Fees)',
+      `Sending ${displayAmt} (${soulAmount} SOUL) via SoulPay & give.soul with 0% platform fees. Every cedi & SOUL goes directly to survivor support.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Open give.soul / SoulPay ↗',
+          onPress: () => {
+            Linking.openURL(giveUrl);
+            onClose();
+          },
         },
-        callback: function (response) {
-          Alert.alert(
-            'Thank You for Your Generosity! 💛🎉',
-            `Reference: ${response.reference}\n\nYour donation of GH₵ ${ghsAmount} ($${usdAmount} USD) directly funds safe spaces and recovery resources for empaths and survivors.`
-          );
-          onClose();
-        },
-      });
-      handler.openIframe();
-    } else {
-      Alert.alert(
-        'Donation Gateway Ready 💛',
-        `Connecting to Paystack to process GH₵ ${ghsAmount} ($${usdAmount} USD) for Empath & Survivor Safe Spaces.`,
-        [{ text: 'Simulate Successful Donation', onPress: onClose }]
-      );
-    }
+      ]
+    );
   };
+
+  const activeCurrencyObj = PRISM_CURRENCIES.find((c) => c.code === currency) || PRISM_CURRENCIES[0];
 
   return (
     <Modal visible={visible} animationType="fade" transparent={true}>
-      <View style={styles.modalOverlay}>
-        <SafeAreaView style={styles.modalContent}>
+      <View style={styles.overlay}>
+        <SafeAreaView style={styles.card}>
           <View style={styles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={styles.heartIcon}>💛</Text>
-              <Text style={styles.title}>EMPATH & SURVIVOR FUND</Text>
-            </View>
-            <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+            <Text style={styles.title}>💛 SUPPORT EMPATH &amp; SURVIVOR FUND</Text>
+            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Ionicons name="close" size={22} color="#94A3B8" />
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            style={styles.modalScrollView}
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={true}
-            persistentScrollbar={true}
-            indicatorStyle="white"
-            scrollEventThrottle={16}
-          >
-            <Text style={styles.subtitle}>
-              Building safe, trauma-informed communities for empaths and survivors of narcissistic abuse.
-            </Text>
+          <View style={styles.pegBadge}>
+            <Text style={styles.pegText}>🪙 Powered by SoulPay &amp; give.soul • ₵1.00 GHS = 2.5 SOUL • 0% Fees</Text>
+          </View>
 
-            {/* Impact Pillars */}
-            <View style={styles.impactBox}>
-              <Text style={styles.impactTitle}>Where Your Donation Goes:</Text>
-              <View style={styles.pillarRow}>
-                <Ionicons name="shield-checkmark" size={16} color="#FBBF24" />
-                <Text style={styles.pillarText}>Moderated, private safe havens & support groups</Text>
-              </View>
-              <View style={styles.pillarRow}>
-                <Ionicons name="heart" size={16} color="#FBBF24" />
-                <Text style={styles.pillarText}>Trauma-informed narcissism recovery workshops</Text>
-              </View>
-              <View style={styles.pillarRow}>
-                <Ionicons name="medical" size={16} color="#FBBF24" />
-                <Text style={styles.pillarText}>Subsidizing 1-on-1 counseling for survivors in need</Text>
-              </View>
-            </View>
+          <ScrollView contentContainerStyle={styles.body}>
+            <Text style={styles.label}>1. Select Currency (Prism App Store — 29 Currencies)</Text>
+            <TouchableOpacity onPress={() => setShowCurrencyList((v) => !v)} style={styles.currencySelector}>
+              <Text style={styles.currencySelectorText}>{activeCurrencyObj.label}</Text>
+              <Text style={{ color: '#FBBF24', fontWeight: '800', fontSize: 12 }}>{showCurrencyList ? 'Hide ▲' : 'Change ▼'}</Text>
+            </TouchableOpacity>
 
-            {/* Donation Amount Presets */}
-            <Text style={styles.sectionTitle}>1. Choose Donation Amount</Text>
-            {DONATION_PRESETS.map((preset) => {
-              const isSelected = !customUsd && selectedPreset.id === preset.id;
+            {showCurrencyList && (
+              <View style={styles.currencyGrid}>
+                {PRISM_CURRENCIES.map((c) => (
+                  <TouchableOpacity
+                    key={c.code}
+                    onPress={() => { setCurrency(c.code); setShowCurrencyList(false); }}
+                    style={[styles.currencyChip, currency === c.code && styles.currencyChipActive]}
+                  >
+                    <Text style={[styles.currencyChipText, currency === c.code && { color: '#022C22' }]}>{c.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
+            <Text style={[styles.label, { marginTop: 14 }]}>2. Choose Impact Tier</Text>
+            {DONATION_PRESETS.map((p) => {
+              const active = !customUsd && selectedPreset.id === p.id;
               return (
                 <TouchableOpacity
-                  key={preset.id}
-                  style={[styles.presetCard, isSelected && styles.presetCardActive]}
-                  onPress={() => {
-                    setSelectedPreset(preset);
-                    setCustomUsd('');
-                  }}
+                  key={p.id}
+                  onPress={() => { setSelectedPreset(p); setCustomUsd(''); }}
+                  style={[styles.presetCard, active && styles.presetCardActive]}
                 >
-                  <View style={styles.presetHeader}>
-                    <Text style={styles.presetLabel}>{preset.label}</Text>
-                    <Text style={styles.presetPrice}>${preset.usd} USD <Text style={styles.priceSub}>(GH₵ {preset.ghs})</Text></Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={styles.presetTitle}>{p.label}</Text>
+                    <Text style={styles.presetPrice}>{formatPrismAmount(p.usd, currency)}</Text>
                   </View>
-                  <Text style={styles.presetDesc}>{preset.desc}</Text>
+                  <Text style={styles.presetDesc}>{p.desc}</Text>
                 </TouchableOpacity>
               );
             })}
 
-            {/* Custom Amount Input */}
-            <View style={styles.customInputBox}>
-              <Text style={styles.customLabel}>Or Enter Custom Amount ($ USD):</Text>
-              <TextInput
-                style={styles.customInput}
-                placeholder="e.g. 25"
-                placeholderTextColor="#64748B"
-                keyboardType="number-pad"
-                value={customUsd}
-                onChangeText={setCustomUsd}
-              />
-            </View>
+            <Text style={[styles.label, { marginTop: 12 }]}>Or Enter Custom Amount (USD Base Equivalent)</Text>
+            <TextInput
+              value={customUsd}
+              onChangeText={setCustomUsd}
+              keyboardType="numeric"
+              placeholder="e.g. 10"
+              placeholderTextColor="#64748B"
+              style={styles.input}
+            />
 
-            {/* Payment Method Selector */}
-            <Text style={[styles.sectionTitle, { marginTop: 16 }]}>2. Select Payment Method</Text>
-
-            <TouchableOpacity
-              style={[styles.paymentOption, paymentMethod === 'card' && styles.paymentOptionActive]}
-              onPress={() => setPaymentMethod('card')}
-            >
-              <Text style={styles.paymentIcon}>💳</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.paymentTitle}>Visa / Mastercard / Apple Pay</Text>
-                <Text style={styles.paymentSub}>Card Checkout (${getFinalUsdAmount()} USD)</Text>
-              </View>
-              <Text style={styles.radio}>{paymentMethod === 'card' ? '🔘' : '⚪'}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.paymentOption, paymentMethod === 'momo' && styles.paymentOptionActive]}
-              onPress={() => setPaymentMethod('momo')}
-            >
-              <Text style={styles.paymentIcon}>📱</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.paymentTitle}>Mobile Money / MoMo</Text>
-                <Text style={styles.paymentSub}>MTN / Telecel / AirtelTigo (GH₵ {getGhsAmount(getFinalUsdAmount())})</Text>
-              </View>
-              <Text style={styles.radio}>{paymentMethod === 'momo' ? '🔘' : '⚪'}</Text>
-            </TouchableOpacity>
-
-            {/* Supporter Badge Option */}
-            <TouchableOpacity
-              style={styles.badgeToggleRow}
-              onPress={() => setShowProfileBadge(!showProfileBadge)}
-            >
-              <Ionicons
-                name={showProfileBadge ? 'checkbox' : 'square-outline'}
-                size={20}
-                color="#FBBF24"
-              />
-              <Text style={styles.badgeToggleText}>
-                Display 💛 Empath Supporter Badge on my dating profile
-              </Text>
-            </TouchableOpacity>
-
-            {/* Donate Button */}
-            <TouchableOpacity style={styles.donateBtn} onPress={handleProcessDonation}>
+            <TouchableOpacity style={styles.donateBtn} onPress={handleEcosystemDonation}>
               <Text style={styles.donateBtnText}>
-                Donate GH₵ {getGhsAmount(getFinalUsdAmount())} (${getFinalUsdAmount()} USD) with Paystack
+                🪙 Donate {formatPrismAmount(getFinalUsdAmount(), currency)} via SoulPay / give.soul
               </Text>
             </TouchableOpacity>
-
-            <Text style={styles.footerNote}>
-              🔒 Secure 256-bit encrypted donation powered by Paystack.
-            </Text>
           </ScrollView>
         </SafeAreaView>
       </View>
@@ -244,208 +132,27 @@ export default function EmpathDonateModal({ visible, onClose, donorEmail = 'supp
 }
 
 const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.88)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 16,
-  },
-  modalContent: {
-    backgroundColor: '#1E293B',
-    borderRadius: 24,
-    maxWidth: 460,
-    width: '100%',
-    maxHeight: '90%',
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  heartIcon: {
-    fontSize: 22,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#F8FAFC',
-    letterSpacing: 1.5,
-  },
-  closeButton: {
-    padding: 4,
-  },
-  modalScrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: 20,
-  },
-  subtitle: {
-    color: '#94A3B8',
-    fontSize: 13,
-    marginBottom: 14,
-    lineHeight: 18,
-  },
-  impactBox: {
-    backgroundColor: 'rgba(251, 191, 36, 0.12)',
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#F59E0B',
-    marginBottom: 16,
-    gap: 8,
-  },
-  impactTitle: {
-    color: '#FBBF24',
-    fontSize: 13,
-    fontWeight: '800',
-    marginBottom: 2,
-  },
-  pillarRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  pillarText: {
-    color: '#E2E8F0',
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
-  },
-  sectionTitle: {
-    color: '#CBD5E1',
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 10,
-  },
-  presetCard: {
-    backgroundColor: '#0F172A',
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#334155',
-    marginBottom: 10,
-  },
-  presetCardActive: {
-    borderColor: '#F97316',
-    backgroundColor: 'rgba(249, 115, 22, 0.15)',
-  },
-  presetHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  presetLabel: {
-    color: '#F8FAFC',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  presetPrice: {
-    color: '#FBBF24',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  priceSub: {
-    fontSize: 11,
-    color: '#94A3B8',
-    fontWeight: '600',
-  },
-  presetDesc: {
-    color: '#94A3B8',
-    fontSize: 12,
-  },
-  customInputBox: {
-    backgroundColor: '#0F172A',
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#334155',
-    marginBottom: 16,
-  },
-  customLabel: {
-    color: '#CBD5E1',
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  customInput: {
-    backgroundColor: '#1E293B',
-    height: 44,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    color: '#F8FAFC',
-    fontSize: 15,
-    fontWeight: '700',
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  paymentOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#0F172A',
-    borderRadius: 14,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
-    marginBottom: 10,
-  },
-  paymentOptionActive: {
-    borderColor: '#F97316',
-    backgroundColor: 'rgba(249, 115, 22, 0.12)',
-  },
-  paymentIcon: {
-    fontSize: 20,
-    marginRight: 10,
-  },
-  paymentTitle: {
-    color: '#F8FAFC',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  paymentSub: {
-    color: '#94A3B8',
-    fontSize: 11,
-    marginTop: 1,
-  },
-  radio: {
-    fontSize: 16,
-    marginLeft: 8,
-  },
-  badgeToggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginVertical: 12,
-  },
-  badgeToggleText: {
-    color: '#CBD5E1',
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
-  },
-  donateBtn: {
-    backgroundColor: '#F97316',
-    height: 52,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  donateBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '800',
-    fontSize: 14,
-  },
-  footerNote: {
-    color: '#64748B',
-    fontSize: 11,
-    textAlign: 'center',
-    marginTop: 12,
-  },
+  overlay: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.88)', justifyContent: 'center', padding: 16 },
+  card: { backgroundColor: '#0F172A', borderRadius: 20, borderWidth: 1, borderColor: '#334155', maxHeight: '90%', overflow: 'hidden' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: '#1E293B' },
+  title: { color: '#FBBF24', fontWeight: '900', fontSize: 14 },
+  closeBtn: { padding: 4 },
+  pegBadge: { backgroundColor: '#064E3B', paddingVertical: 8, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#10B981' },
+  pegText: { color: '#6EE7B7', fontSize: 11.5, fontWeight: '800', textAlign: 'center' },
+  body: { padding: 16 },
+  label: { color: '#CBD5E1', fontSize: 12, fontWeight: '800', marginBottom: 6 },
+  currencySelector: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#38BDF8', borderRadius: 12, padding: 12 },
+  currencySelectorText: { color: '#F8FAFC', fontWeight: '800', fontSize: 13 },
+  currencyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, backgroundColor: '#020617', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#334155' },
+  currencyChip: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 8, backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#334155' },
+  currencyChipActive: { backgroundColor: '#34D399', borderColor: '#6EE7B7' },
+  currencyChipText: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
+  presetCard: { backgroundColor: '#1E293B', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#334155', marginBottom: 8 },
+  presetCardActive: { borderColor: '#FBBF24', backgroundColor: '#1E1B4B' },
+  presetTitle: { color: '#FFF', fontWeight: '800', fontSize: 14 },
+  presetPrice: { color: '#34D399', fontWeight: '900', fontSize: 14 },
+  presetDesc: { color: '#94A3B8', fontSize: 12, marginTop: 4 },
+  input: { backgroundColor: '#1E293B', color: '#FFF', borderRadius: 12, borderWidth: 1, borderColor: '#334155', padding: 12, fontSize: 14 },
+  donateBtn: { backgroundColor: '#10B981', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
+  donateBtnText: { color: '#022C22', fontWeight: '900', fontSize: 14 },
 });

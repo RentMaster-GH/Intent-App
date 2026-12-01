@@ -1,3 +1,5 @@
+import { PRISM_CURRENCIES, formatPrismAmount } from '../data/prismCurrencies';
+import { Linking } from 'react-native';
 import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
@@ -11,22 +13,16 @@ import {
   Platform,
 } from 'react-native';
 
-const PAYSTACK_PUBLIC_KEY = 'pk_live_1ce038da68ee109f5e603f5b816613d9cf261be5';
-
 // Rate: $1 USD = GH₵ 15
 const GHS_EXCHANGE_RATE = 15;
 
 export default function IntentPremiumModal({ visible, onClose, userEmail = 'user@intent-dating.com' }) {
   const [selectedPlan, setSelectedPlan] = useState('monthly'); // 'monthly' | 'queue_jump' | 'timer_save'
-  const [paymentMethod, setPaymentMethod] = useState('card'); // 'card' | 'momo'
+  const [paymentMethod, setPaymentMethod] = useState('soulpay'); // 'soulpay' | 'momo' | 'card'
+  const [currency, setCurrency] = useState('GHS');
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const script = document.createElement('script');
-      script.src = 'https://js.paystack.co/v1/inline.js';
-      script.async = true;
-      document.body.appendChild(script);
-
       const styleId = 'premium-modal-scrollbar';
       if (!document.getElementById(styleId)) {
         const style = document.createElement('style');
@@ -63,40 +59,10 @@ export default function IntentPremiumModal({ visible, onClose, userEmail = 'user
 
   const handlePaystackPayment = () => {
     const usdPrice = getUsdPrice();
-    const isMomo = paymentMethod === 'momo';
-    
-    // Always pass GHS to Paystack API to match Ghana merchant base currency
-    const currencyCode = 'GHS';
-    const ghsAmount = getGhsPrice(usdPrice);
-    const amountInPesewas = ghsAmount * 100; // Paystack expects amount in pesewas
-
-    if (Platform.OS === 'web' && window.PaystackPop) {
-      const handler = window.PaystackPop.setup({
-        key: PAYSTACK_PUBLIC_KEY,
-        email: userEmail,
-        amount: amountInPesewas,
-        currency: currencyCode,
-        channels: isMomo ? ['mobile_money'] : ['card', 'bank_transfer', 'apple_pay'],
-        ref: 'INTENT_' + Math.floor(Math.random() * 1000000000 + 1),
-        onClose: function () {
-          Alert.alert('Payment Cancelled', 'Transaction was not completed.');
-        },
-        callback: function (response) {
-          Alert.alert(
-            'Payment Successful! 🎉',
-            `Reference: ${response.reference}\nYour account has been upgraded!`
-          );
-          onClose();
-        },
-      });
-      handler.openIframe();
-    } else {
-      Alert.alert(
-        'Paystack Gateway Ready 💳',
-        `Connecting to Paystack for GH₵ ${ghsAmount} ($${usdPrice} USD).`,
-        [{ text: 'Simulate Successful Payment', onPress: onClose }]
-      );
-    }
+    const soulAmt = Math.round(usdPrice * 37.5);
+    const payUrl = `https://credibleartisans.com${encodeURIComponent(selectedPlan)}&amount_soul=${soulAmt}&currency=${encodeURIComponent(currency)}`;
+    Linking.openURL(payUrl);
+    onClose();
   };
 
   return (
@@ -116,7 +82,7 @@ export default function IntentPremiumModal({ visible, onClose, userEmail = 'user
           {/* Location Badge */}
           <View style={styles.locationBadge}>
             <Text style={styles.locationBadgeText}>
-              🔒 Paystack Merchant: <Text style={styles.locationHighlight}>GHS (Ghanaian Cedis & Cards Supported)</Text>
+              🪙 Ecosystem Settlement: <Text style={styles.locationHighlight}>SoulPay (₵1 = 2.5 SOUL) • 29 Prism Currencies</Text>
             </Text>
           </View>
 
@@ -131,6 +97,19 @@ export default function IntentPremiumModal({ visible, onClose, userEmail = 'user
             <Text style={styles.subtitle}>
               Skip queues, keep expiring chats alive, and match faster.
             </Text>
+
+            <Text style={styles.sectionTitle}>Currency (29 Prism-App-Store Currencies)</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+              {PRISM_CURRENCIES.map((c) => (
+                <TouchableOpacity
+                  key={c.code}
+                  onPress={() => setCurrency(c.code)}
+                  style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, marginRight: 6, backgroundColor: currency === c.code ? '#10B981' : '#1E293B', borderWidth: 1, borderColor: currency === c.code ? '#34D399' : '#334155' }}
+                >
+                  <Text style={{ color: currency === c.code ? '#022C22' : '#E2E8F0', fontSize: 11, fontWeight: '800' }}>{c.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
 
             {/* PLAN OPTIONS */}
             <Text style={styles.sectionTitle}>1. Choose Your Option</Text>
@@ -148,7 +127,7 @@ export default function IntentPremiumModal({ visible, onClose, userEmail = 'user
               <View style={styles.planHeaderRow}>
                 <Text style={styles.planTitle}>Intent Premium</Text>
                 <Text style={styles.planPrice}>
-                  ${getUsdPrice().toFixed(2)} <Text style={styles.planPriceSub}>(GH₵ {getGhsPrice(4.99)})/mo</Text>
+                  ${getUsdPrice().toFixed(2)} <Text style={styles.planPriceSub}>({formatPrismAmount(4.99, currency)})/mo</Text>
                 </Text>
               </View>
               <Text style={styles.planDesc}>
@@ -168,7 +147,7 @@ export default function IntentPremiumModal({ visible, onClose, userEmail = 'user
               <View style={styles.planHeaderRow}>
                 <Text style={styles.planTitle}>🚀 1x Fast Pass Queue Jump</Text>
                 <Text style={styles.planPrice}>
-                  $2.99 <Text style={styles.planPriceSub}>(GH₵ {getGhsPrice(2.99)})</Text>
+                  $2.99 <Text style={styles.planPriceSub}>({formatPrismAmount(2.99, currency)})</Text>
                 </Text>
               </View>
               <Text style={styles.planDesc}>
@@ -186,7 +165,7 @@ export default function IntentPremiumModal({ visible, onClose, userEmail = 'user
               <View style={styles.planHeaderRow}>
                 <Text style={styles.planTitle}>⏳ 1x 24-Hour Timer Save</Text>
                 <Text style={styles.planPrice}>
-                  $1.99 <Text style={styles.planPriceSub}>(GH₵ {getGhsPrice(1.99)})</Text>
+                  $1.99 <Text style={styles.planPriceSub}>({formatPrismAmount(1.99, currency)})</Text>
                 </Text>
               </View>
               <Text style={styles.planDesc}>

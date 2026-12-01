@@ -10,7 +10,7 @@ const DEMO_PREVIEW = [
 
 const CITY_FILTERS = ['All', 'Accra', 'Kumasi', 'Lagos', 'Tema'];
 const INTENT_FILTERS = ['All Intents', 'Long-term Relationship 💛', 'Marriage Minded 💍', 'Friendship First 🤝'];
-const VALUE_FILTERS = ['All Values', '🙏 Faith-Centered', '🌌 Atheist', '🤔 Agnostic', '👶 Wants Children', '💼 Ambition & Growth'];
+const VALUE_FILTERS = ['All Values', '🙏 Faith-Centered', '🌌 Atheist', '🤔 Agnostic', '👶 Wants Kids', '🚫 Child-Free', '🏡 Relocation', '🌍 Diaspora Bridge'];
 const INTENT_WEB_URL = 'https://intent-app-zeta.vercel.app';
 
 const normalizeProfile = (p) => {
@@ -30,6 +30,10 @@ const normalizeProfile = (p) => {
     intent: p.intent || null,
     timeline: p.timeline || null,
     values: Array.isArray(p.values) ? p.values : [],
+    voice_audio_url: p.voice_audio_url || p.voiceAudioUrl || null,
+    comm_style: p.comm_style || p.commStyle || '🟢 Direct & Calm Communicator',
+    vouch: p.vouch || p.friend_vouch || null,
+    diaspora_open: typeof p.diaspora_open === 'boolean' ? p.diaspora_open : true,
     bio: p.bio || '',
     verified: Boolean(p.verified),
     img: photos.at(0) || null,

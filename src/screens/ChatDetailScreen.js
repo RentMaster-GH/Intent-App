@@ -346,7 +346,15 @@ export default function ChatDetailScreen({ route, navigation }) {
         <View style={{ backgroundColor: '#1E293B', borderBottomWidth: 1, borderBottomColor: '#334155', paddingHorizontal: 14, paddingVertical: 9 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ color: '#FBBF24', fontSize: 11, fontWeight: '800' }}>🧭 Mutual Alignment Snapshot</Text>
-            <Text style={{ color: '#34D399', fontSize: 10, fontWeight: '700' }}>Zero-Surprise Clarity</Text>
+            <TouchableOpacity
+              onPress={() => {
+                if (typeof startCall === 'function') startCall('video');
+                else Alert.alert('📹 5-Min Video Vibe Check', 'Tap the video camera icon at the top right to start a quick 5-minute pre-date vibe check!');
+              }}
+              style={{ backgroundColor: '#0284C7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 }}
+            >
+              <Text style={{ color: '#FFF', fontSize: 10.5, fontWeight: '800' }}>📹 5-Min Vibe Check</Text>
+            </TouchableOpacity>
           </View>
           <Text style={{ color: '#CBD5E1', fontSize: 11, marginTop: 3 }}>
             Your Goal: <Text style={{ color: '#FFF', fontWeight: '700' }}>{myAlignment.timeline}</Text> • Their Intent: <Text style={{ color: '#FDE68A', fontWeight: '700' }}>{chat?.intent || 'Intentional'}</Text>

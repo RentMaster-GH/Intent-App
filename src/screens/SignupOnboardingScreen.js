@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   StyleSheet,
@@ -20,6 +21,20 @@ import { COUNTRY_CITIES, COUNTRY_LIST } from '../data/locations';
 const FRESH_SIGNUP_KEY = 'intent_fresh_signup';
 const GENDER_OPTIONS = ['Woman', 'Man', 'Non-Binary'];
 const SEEKING_OPTIONS = ['Women', 'Men', 'Everyone'];
+const ONBOARD_TIMELINES = [
+  'Marriage Within 1 Yr 💍',
+  'Dating to Marry (1–2 yrs) 💛',
+  'Intentional Courtship 🤝',
+];
+const ONBOARD_VALUES = [
+  '🙏 Faith-Centered',
+  '🌌 Atheist (Non-Faith)',
+  '🤔 Agnostic (Non-Faith)',
+  '👶 Wants Kids',
+  '🚫 Child-Free',
+  '🏡 Open to Relocation',
+  '💼 Ambition & Growth',
+];
 const INTENT_OPTIONS = [
   'Long-term Relationship 💍',
   'Casual Dating / Seeing where it goes ☕',
@@ -201,7 +216,7 @@ export default function SignupOnboardingScreen({ navigation, route }) {
           seeking,
           intent: selectedIntent,
           bio: bio.trim(),
-          city: (city === 'custom' ? (customCity.trim() || (COUNTRY_CITIES[country]?.at(0) || 'Accra')) : city.trim()),
+          city: ((city === '__custom__' || city === 'custom') ? (customCity.trim() || (COUNTRY_CITIES[country]?.at(0) || 'Accra')) : city.trim()),
           country: country.trim(),
           photo: mainPhoto,
           avatar_url: mainPhoto,
@@ -218,7 +233,7 @@ export default function SignupOnboardingScreen({ navigation, route }) {
             email: user.email,
             full_name: fullName.trim(),
             age: ageNum,
-            city: (city === '__custom__' ? customCity.trim() || 'Accra' : city.trim()),
+            city: ((city === '__custom__' || city === 'custom') ? (customCity.trim() || (COUNTRY_CITIES[country]?.at(0) || 'Accra')) : city.trim()),
             country: country.trim(),
             bio: bio.trim(),
             intent: selectedIntent,
@@ -230,6 +245,9 @@ export default function SignupOnboardingScreen({ navigation, route }) {
           { onConflict: 'id' }
         );
       if (profileError) throw profileError;
+
+      // Persist timeline & worldview/values tags locally so Profile & Discovery load them immediately
+      await AsyncStorage.setItem('intent_profile_values_v1', JSON.stringify({ timeline, selectedTags })).catch(() => {});
 
       // 3. Clear fresh-signup flag and show saved confirmation before opening Profile for review
       clearFreshSignupFlag();

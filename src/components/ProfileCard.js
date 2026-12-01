@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import PhotoViewer from './PhotoViewer';
 
@@ -11,13 +12,36 @@ export default function ProfileCard({ profile, onLike, onPass }) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [viewerVisible, setViewerVisible] = useState(false);
   const [playingVoiceIntro, setPlayingVoiceIntro] = useState(false);
+  const [myTags, setMyTags] = useState([]);
+  const audioObjRef = React.useRef(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem('intent_profile_values_v1').then((raw) => {
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.selectedTags)) setMyTags(parsed.selectedTags);
+      }
+    }).catch(() => {});
+  }, []);
 
   const toggleVoiceIntro = () => {
     if (playingVoiceIntro) {
+      try { audioObjRef.current?.pause(); } catch {}
       setPlayingVoiceIntro(false);
       return;
     }
     setPlayingVoiceIntro(true);
+    const realAudio = profile?.voiceAudioUrl || profile?.voice_audio_url;
+    if (realAudio && Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        const a = new window.Audio(realAudio);
+        audioObjRef.current = a;
+        a.onended = () => setPlayingVoiceIntro(false);
+        a.onerror = () => setPlayingVoiceIntro(false);
+        a.play();
+        return;
+      } catch {}
+    }
     try {
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -40,6 +64,11 @@ export default function ProfileCard({ profile, onLike, onPass }) {
     } catch {}
     setTimeout(() => setPlayingVoiceIntro(false), 4500);
   };
+
+  const commStyleLabel = useMemo(() => {
+    if (!profile) return '🟢 Direct & Calm Communicator';
+    return profile.commStyle || profile.comm_style || '🟢 Direct & Calm Communicator';
+  }, [profile]);
 
   const timelineLabel = useMemo(() => {
     if (!profile) return 'Dating to Marry (1–2 yrs)';
@@ -178,13 +207,13 @@ export default function ProfileCard({ profile, onLike, onPass }) {
           {coreValues.length > 0 && (
             <View style={styles.valuePillsRow}>
               {coreValues.map((val) => (
-                <View key={val} style={styles.valuePill}>
+                <View key={val} style={[styles.valuePill, myTags.some((t) => val.toLowerCase().includes(t.replace(/^[^\w]+/, '').toLowerCase())) && { borderColor: '#34D399', backgroundColor: 'rgba(6, 78, 59, 0.85)' }]}>
                   <Text style={styles.valuePillText}>{val}</Text>
                 </View>
               ))}
             </View>
           )}
-          <Text style={styles.timelineTag}>⏳ Timeline: {timelineLabel}</Text>
+          <Text style={styles.timelineTag}>⏳ {timelineLabel} • {commStyleLabel}</Text>
           {profile.bio ? <Text style={styles.bio} numberOfLines={2}>{profile.bio}</Text> : null}
           {vouchText ? (
             <View style={styles.vouchBox}>

@@ -3,6 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal,
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Share } from 'react-native';
 import { supabase } from '../lib/supabase';
 
 // Never render a full email. v***@gmail.com only.
@@ -11,6 +12,12 @@ const maskEmail = (email) => {
   const [name, domain] = email.split('@');
   return `${name[0]}***@${domain}`;
 };
+
+const COMM_STYLES = [
+  '🟢 Direct & Calm Communicator',
+  '💛 Quality Time & Intentional Listener',
+  '🧭 Growth-Minded & Accountable',
+];
 
 const TIMELINE_OPTIONS = [
   'Marriage Within 1 Yr 💍',
@@ -22,10 +29,11 @@ const FAMILY_FAITH_TAGS = [
   '🙏 Faith-Centered',
   '🌌 Atheist (Non-Faith)',
   '🤔 Agnostic (Non-Faith)',
-  '👶 Wants Children',
+  '👶 Wants Kids',
+  '🚫 Child-Free',
+  '🏡 Open to Relocation',
   '🚭 Non-Smoker',
   '💼 Ambition & Growth',
-  '🏡 Family Oriented',
 ];
 
 const INTENTS = [
@@ -120,6 +128,107 @@ export default function ProfileScreen({ navigation, route, session }) {
   const [showOnDiscovery, setShowOnDiscovery] = useState(true);
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [newPassword, setNewPassword] = useState('');
+  const [timeline, setTimeline] = useState('Dating to Marry (1–2 yrs) 💛');
+  const [selectedTags, setSelectedTags] = useState(['🙏 Faith-Centered', '👶 Wants Children']);
+  const [voiceAudioUrl, setVoiceAudioUrl] = useState('');
+  const [commStyle, setCommStyle] = useState(COMM_STYLES[0]);
+  const [friendVouch, setFriendVouch] = useState('');
+  const [diasporaOpen, setDiasporaOpen] = useState(true);
+
+  useEffect(() => {
+    AsyncStorage.getItem('intent_trust_extras_v1').then((raw) => {
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d.commStyle) setCommStyle(d.commStyle);
+        if (d.friendVouch) setFriendVouch(d.friendVouch);
+        if (typeof d.diasporaOpen === 'boolean') setDiasporaOpen(d.diasporaOpen);
+      }
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.setItem('intent_trust_extras_v1', JSON.stringify({ commStyle, friendVouch, diasporaOpen })).catch(() => {});
+  }, [commStyle, friendVouch, diasporaOpen]);
+
+  const handleShareVouchRequest = async () => {
+    const cleanSlug = encodeURIComponent((name || 'member').trim().toLowerCase().replace(/s+/g, '-'));
+    const vouchUrl = `https://vercel.app${cleanSlug}`;
+    const msg = `🤝 Hey! Can you leave a quick 1-line character vouch for my Intent App profile (${name || 'me'})? It helps verify genuine people dating with purpose: ${vouchUrl}`;
+    try {
+      await Share.share({ message: msg, title: 'Request Intent Circle Vouch' });
+    } catch {
+      Alert.alert('Vouch Link Ready', msg);
+    }
+  };
+  const [isRecordingMic, setIsRecordingMic] = useState(false);
+  const [isPlayingMic, setIsPlayingMic] = useState(false);
+  const mediaRecRef = useRef(null);
+  const audioChunksRef = useRef([]);
+
+  useEffect(() => {
+    AsyncStorage.getItem('intent_profile_values_v1').then((raw) => {
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p.timeline) setTimeline(p.timeline);
+        if (Array.isArray(p.selectedTags) && p.selectedTags.length) setSelectedTags(p.selectedTags);
+        if (p.voiceAudioUrl) setVoiceAudioUrl(p.voiceAudioUrl);
+      }
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.setItem('intent_profile_values_v1', JSON.stringify({ timeline, selectedTags, voiceAudioUrl })).catch(() => {});
+  }, [timeline, selectedTags, voiceAudioUrl]);
+
+  const toggleAlignmentTag = (tag) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : prev.length < 3 ? [...prev, tag] : [prev[1], prev[2], tag]
+    );
+  };
+
+  const toggleMicRecording = async () => {
+    if (isRecordingMic) {
+      try { mediaRecRef.current?.stop(); } catch {}
+      setIsRecordingMic(false);
+      return;
+    }
+    try {
+      if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const rec = new MediaRecorder(stream);
+        audioChunksRef.current = [];
+        rec.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data); };
+        rec.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => { if (typeof reader.result === 'string') setVoiceAudioUrl(reader.result); };
+          reader.readAsDataURL(blob);
+        };
+        mediaRecRef.current = rec;
+        rec.start();
+        setIsRecordingMic(true);
+        setTimeout(() => { try { if (rec.state === 'recording') rec.stop(); } catch {} setIsRecordingMic(false); }, 15000);
+      } else {
+        Alert.alert('Microphone Ready', 'Grant browser microphone permission to record your 15-second voice intro.');
+      }
+    } catch {
+      Alert.alert('Microphone Blocked', 'Enable microphone access in your browser settings to record your 15s voice bio.');
+    }
+  };
+
+  const playRecordedMic = () => {
+    if (!voiceAudioUrl) return;
+    try {
+      setIsPlayingMic(true);
+      const a = new window.Audio(voiceAudioUrl);
+      a.onended = () => setIsPlayingMic(false);
+      a.onerror = () => setIsPlayingMic(false);
+      a.play();
+    } catch {
+      setIsPlayingMic(false);
+    }
+  };
   const readinessScore = Math.min(
     100,
     (name.trim() ? 20 : 0) +
@@ -275,6 +384,9 @@ export default function ProfileScreen({ navigation, route, session }) {
         intent,
         timeline,
         values: selectedTags,
+        comm_style: commStyle,
+        friend_vouch: friendVouch.trim() || null,
+        diaspora_open: diasporaOpen,
         location: location.trim(),
         city: locParts.at(0) || '',
         country: locParts.at(1) || '',

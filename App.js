@@ -1,7 +1,8 @@
 import ManagerPortalScreen from './src/screens/ManagerPortalScreen';
 import 'react-native-gesture-handler';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet, ActivityIndicator, Text, TouchableOpacity, Platform } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, Text, TouchableOpacity, Platform, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -468,6 +469,16 @@ export default function App() {
     );
   }
 
+  const { width: winWidth } = useWindowDimensions();
+  const isDesktop = winWidth >= 768;
+  const showShellNav = PROTECTED_ROUTES.includes(currentRoute);
+  const SHELL_NAV_ITEMS = [
+    { key: 'Discovery', label: 'Explore', icon: 'compass-outline', activeIcon: 'compass' },
+    { key: 'ActiveChats', label: 'Chats', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
+    { key: 'Dates', label: 'Dates', icon: 'calendar-outline', activeIcon: 'calendar' },
+    { key: 'Profile', label: 'Profile', icon: 'person-outline', activeIcon: 'person' },
+    { key: 'SettingsPortal', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
+  ];
   const route = { name: currentRoute, params: current?.params || {}, key: currentRoute };
   const screenProps = { navigation, route, currentRoute };
 
@@ -475,10 +486,31 @@ export default function App() {
     <GestureHandlerRootView style={styles.flex}>
       <SafeAreaProvider>
         <ErrorBoundary key={errorBoundaryKey} onReset={() => { setErrorBoundaryKey((k) => k + 1); setStack([{ name: 'Discovery', params: {} }]); }}>
-          <View style={styles.outer}>
+          <View style={[styles.outer, isDesktop && showShellNav && styles.outerDesktop]}>
             <StatusBar style="light" />
             <UpdateChecker />
-            <View key={`${currentRoute}-${JSON.stringify(current?.params || {})}`} style={styles.inner}>
+            {isDesktop && showShellNav && (
+              <View style={styles.sideNav}>
+                <View style={styles.sideBrand}>
+                  <Text style={styles.sideLogo}>I</Text>
+                  <Text style={styles.sideBrandText}>INTENT</Text>
+                </View>
+                {SHELL_NAV_ITEMS.map((item) => {
+                  const active = currentRoute === item.key || (item.key === 'ActiveChats' && currentRoute === 'ChatDetail');
+                  return (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={[styles.sideNavBtn, active && styles.sideNavBtnActive]}
+                      onPress={() => reset({ index: 0, routes: [{ name: item.key }] })}
+                    >
+                      <Ionicons name={active ? item.activeIcon : item.icon} size={20} color={active ? '#F97316' : '#94A3B8'} />
+                      <Text style={[styles.sideNavLabel, active && styles.sideNavLabelActive]}>{item.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+            <View key={`${currentRoute}-${JSON.stringify(current?.params || {})}`} style={[styles.inner, isDesktop && showShellNav && styles.innerDesktop]}>
               {currentRoute === 'AuthPortal' && <AuthPortalScreen {...screenProps} session={session} />}
               {currentRoute === 'SignupOnboarding' && <SignupOnboardingScreen {...screenProps} session={session} />}
               {currentRoute === 'Discovery' && <DiscoveryScreen {...screenProps} session={session} />}
@@ -503,7 +535,17 @@ const styles = StyleSheet.create({
   loadingLogo: { fontSize: 32, fontWeight: '900', color: '#F97316' },
   loadingText: { color: '#F8FAFC', fontWeight: '900', letterSpacing: 4, marginTop: 8 },
   outer: { flex: 1, backgroundColor: '#020617' },
+  outerDesktop: { flexDirection: 'row', justifyContent: 'center' },
+  sideNav: { width: 210, backgroundColor: '#0B1120', borderRightWidth: 1, borderRightColor: '#1E293B', paddingVertical: 24, paddingHorizontal: 14, gap: 6 },
+  sideBrand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, marginBottom: 22 },
+  sideLogo: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#F97316', color: '#FFF', fontWeight: '900', fontSize: 18, textAlign: 'center', lineHeight: 32, overflow: 'hidden' },
+  sideBrandText: { color: '#F8FAFC', fontWeight: '900', fontSize: 16, letterSpacing: 2 },
+  sideNavBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 12 },
+  sideNavBtnActive: { backgroundColor: 'rgba(249, 115, 22, 0.14)', borderWidth: 1, borderColor: 'rgba(249, 115, 22, 0.4)' },
+  sideNavLabel: { color: '#94A3B8', fontSize: 14, fontWeight: '700' },
+  sideNavLabelActive: { color: '#F97316', fontWeight: '800' },
   inner: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: '#0F172A', alignSelf: 'center', overflow: 'hidden' },
+  innerDesktop: { maxWidth: 680 },
   errorWrap: { flex: 1, backgroundColor: '#0F172A', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
   errorTitle: { color: '#F8FAFC', fontSize: 18, fontWeight: '800', marginTop: 12 },
   errorText: { color: '#94A3B8', fontSize: 14, textAlign: 'center', marginTop: 8, lineHeight: 20 },

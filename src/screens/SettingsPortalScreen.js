@@ -10,6 +10,7 @@ import {
   Alert,
   ActivityIndicator,
   TextInput,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
@@ -158,15 +159,25 @@ export default function SettingsPortalScreen({ navigation }) {
   };
 
   const handleLogout = async () => {
+    const doSignOut = async () => {
+      try { await supabase.auth.signOut(); } catch {}
+      try {
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          window.localStorage?.removeItem('intent_hp_session_v1');
+          window.sessionStorage?.removeItem('intent_fresh_signup');
+        }
+      } catch {}
+      navigation.reset({ index: 0, routes: [{ name: 'AuthPortal' }] });
+    };
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.confirm('Are you sure you want to log out of Intent?')) {
+        await doSignOut();
+      }
+      return;
+    }
     Alert.alert('Log Out', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log Out',
-        onPress: async () => {
-          try { await supabase.auth.signOut(); } catch {}
-          navigation.reset({ index: 0, routes: [{ name: 'AuthPortal' }] });
-        },
-      },
+      { text: 'Log Out', onPress: doSignOut },
     ]);
   };
 

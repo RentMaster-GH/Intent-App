@@ -128,6 +128,56 @@ export default function ManagerPortalScreen({ navigation }) {
     }
   };
 
+
+  const bulkVerifyPending = async () => {
+    const pendingList = profiles.filter((p) => !Boolean(p.verified));
+    if (!pendingList.length) {
+      setStatusBanner('All member profiles are already verified!');
+      return;
+    }
+    setBusyId('bulk');
+    setStatusBanner('');
+    try {
+      const ids = pendingList.map((p) => p.id);
+      const { error } = await supabase
+        .from('profiles')
+        .update({ verified: true, verified_at: new Date().toISOString() })
+        .in('id', ids);
+      if (error) throw error;
+      setProfiles((prev) => prev.map((p) => ({ ...p, verified: true })));
+      setStats((prev) => ({ ...prev, verified: prev.total, pending: 0 }));
+      setStatusBanner(`✅ Verified ${ids.length} pending member(s) in one batch!`);
+    } catch (e) {
+      setStatusBanner('Bulk verify failed: ' + (e?.message || 'Error'));
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const exportRosterCsv = () => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const rows = [
+      ['id', 'name', 'email', 'city', 'country', 'intent', 'verified'].join(','),
+      ...profiles.map((p) =>
+        [
+          p.id,
+          JSON.stringify(p.full_name || p.name || ''),
+          JSON.stringify(p.email || ''),
+          JSON.stringify(p.city || ''),
+          JSON.stringify(p.country || ''),
+          JSON.stringify(p.intent || ''),
+          Boolean(p.verified),
+        ].join(',')
+      ),
+    ].join('\n');
+    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `intent-members-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setStatusBanner(`⬇️ Exported ${profiles.length} member profiles to CSV.`);
+  };
+
   const deleteProfile = async (profile) => {
     const label = profile.full_name || profile.name || profile.email || 'this user';
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -253,6 +303,21 @@ export default function ManagerPortalScreen({ navigation }) {
             value={search}
             onChangeText={setSearch}
           />
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+          <TouchableOpacity
+            onPress={bulkVerifyPending}
+            disabled={busyId === 'bulk'}
+            style={{ backgroundColor: '#065F46', borderWidth: 1, borderColor: '#34D399', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 }}
+          >
+            <Text style={{ color: '#6EE7B7', fontSize: 12, fontWeight: '800' }}>{busyId === 'bulk' ? 'Verifying...' : `✅ Approve All Pending (${stats.pending})`}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={exportRosterCsv}
+            style={{ backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#38BDF8', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 }}
+          >
+            <Text style={{ color: '#7DD3FC', fontSize: 12, fontWeight: '800' }}>⬇️ Export Roster CSV</Text>
+          </TouchableOpacity>
+        </View>
           <TouchableOpacity style={styles.refreshBtn} onPress={loadData}>
             <Ionicons name="refresh" size={18} color="#F8FAFC" />
           </TouchableOpacity>
