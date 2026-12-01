@@ -63,6 +63,34 @@ export default function ProfileScreen({ navigation, route, session }) {
   const [intent, setIntent] = useState(INTENTS[0]);
   const [timeline, setTimeline] = useState(TIMELINE_OPTIONS[0]);
   const [selectedTags, setSelectedTags] = useState(['🙏 Faith-Centered', '💼 Ambition & Growth']);
+  const [voiceIntroScript, setVoiceIntroScript] = useState('');
+  const [previewingVoice, setPreviewingVoice] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem('intent_voice_intro_v1').then((v) => { if (v) setVoiceIntroScript(v); }).catch(() => {});
+  }, []);
+
+  const saveVoiceIntroScript = (txt) => {
+    setVoiceIntroScript(txt);
+    AsyncStorage.setItem('intent_voice_intro_v1', txt).catch(() => {});
+  };
+
+  const triggerVoicePreview = () => {
+    setPreviewingVoice(true);
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new window.SpeechSynthesisUtterance(
+          voiceIntroScript.trim() || `Hi, I'm ${name || 'on Intent'}. I'm dating with purpose and looking for a genuine, respectful connection.`
+        );
+        utter.rate = 0.98;
+        utter.onend = () => setPreviewingVoice(false);
+        window.speechSynthesis.speak(utter);
+        return;
+      }
+    } catch {}
+    setTimeout(() => setPreviewingVoice(false), 3000);
+  };
   useEffect(() => {
     (async () => {
       try {

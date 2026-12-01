@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, SafeAreaView, FlatList, TextInput, Modal, ScrollView, Linking, Alert, ActivityIndicator, Platform, KeyboardAvoidingView, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -87,6 +88,18 @@ export default function ChatDetailScreen({ route, navigation }) {
   const [dateTimeInput, setDateTimeInput] = useState('Saturday at 2:00 PM');
   const [showReportModal, setShowReportModal] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [myAlignment, setMyAlignment] = useState({ timeline: 'Dating to Marry (1–2 yrs) 💛', selectedTags: ['🙏 Faith-Centered', '💼 Ambition & Growth'] });
+  useEffect(() => {
+    AsyncStorage.getItem('intent_profile_values_v1').then((raw) => {
+      if (raw) {
+        const p = JSON.parse(raw);
+        setMyAlignment({
+          timeline: p.timeline || 'Dating to Marry (1–2 yrs) 💛',
+          selectedTags: Array.isArray(p.selectedTags) ? p.selectedTags : [],
+        });
+      }
+    }).catch(() => {});
+  }, []);
   const [reportReason, setReportReason] = useState('Harassment or disrespectful behavior');
   const [customSpots, setCustomSpots] = useState([]);
   const [customSpotsLoading, setCustomSpotsLoading] = useState(false);
@@ -329,7 +342,23 @@ export default function ChatDetailScreen({ route, navigation }) {
           <TouchableOpacity style={styles.menuBtn} onPress={() => setShowMenu(true)}><Ionicons name="ellipsis-vertical" size={18} color="#94A3B8" /></TouchableOpacity>
         </View>
       </View>
-      <FlatList ref={listRef} data={messages || []} keyExtractor={(item) => String(item?.id || Math.random().toString())} contentContainerStyle={styles.msgList}
+      
+        <View style={{ backgroundColor: '#1E293B', borderBottomWidth: 1, borderBottomColor: '#334155', paddingHorizontal: 14, paddingVertical: 9 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: '#FBBF24', fontSize: 11, fontWeight: '800' }}>🧭 Mutual Alignment Snapshot</Text>
+            <Text style={{ color: '#34D399', fontSize: 10, fontWeight: '700' }}>Zero-Surprise Clarity</Text>
+          </View>
+          <Text style={{ color: '#CBD5E1', fontSize: 11, marginTop: 3 }}>
+            Your Goal: <Text style={{ color: '#FFF', fontWeight: '700' }}>{myAlignment.timeline}</Text> • Their Intent: <Text style={{ color: '#FDE68A', fontWeight: '700' }}>{chat?.intent || 'Intentional'}</Text>
+          </Text>
+          {myAlignment.selectedTags?.length > 0 && (
+            <Text style={{ color: '#7DD3FC', fontSize: 10.5, marginTop: 2 }}>
+              Your Core Values: {myAlignment.selectedTags.join(' • ')}
+            </Text>
+          )}
+        </View>
+
+        <FlatList ref={listRef} data={messages || []} keyExtractor={(item) => String(item?.id || Math.random().toString())} contentContainerStyle={styles.msgList}
         ListEmptyComponent={<View style={styles.emptyState}><Text style={styles.emptyEmoji}>👋</Text><Text style={styles.emptyTitle}>No messages yet</Text><Text style={styles.emptySub}>You matched with {chat?.name || 'Vio'}. Say hi — send your first intentional message below.</Text></View>}
         onContentSizeChange={() => listRef.current?.scrollToEnd?.({ animated: true })}
         renderItem={({ item }) => {

@@ -73,6 +73,32 @@ export default function DatesScreen({ navigation }) {
     { name: 'Skybar 25, Airport City', tag: 'Rooftop Evening' },
   ];
 
+  const handlePostDateCheckIn = (d) => {
+    Alert.alert(
+      `✨ Post-Date Intention Check-In (${d.name})`,
+      'How did your IRL date go? Choose an intentional next step so nobody is left guessing:',
+      [
+        { text: 'Later', style: 'cancel' },
+        {
+          text: '💛 Request 2nd Date',
+          onPress: () => {
+            Alert.alert('💛 2nd Date Interest Logged', `We noted your interest in a second date with ${d.name}. Open chat to suggest your next spot!`);
+            navigation.navigate('ChatDetail', { id: d.matchId, matchId: d.matchId, name: d.name, avatar: d.img, otherUserId: d.otherUserId });
+          },
+        },
+        {
+          text: '🤝 Respectful Closure',
+          style: 'destructive',
+          onPress: async () => {
+            await supabase.from('dates').update({ status: 'completed_closed' }).eq('id', d.id);
+            Alert.alert('🤝 Respectful Closure Sent', `A kind, respectful thank-you note was prepared for ${d.name} and your focus chat slot is now free.`);
+            loadDates();
+          },
+        },
+      ]
+    );
+  };
+
   const handleCommitmentEscrow = (d) => {
     Alert.alert(
       '🔒 Zero-Flake Date Escrow (25 SOUL)',
@@ -136,6 +162,7 @@ export default function DatesScreen({ navigation }) {
               <TouchableOpacity style={[styles.smallBtn, { borderColor: '#F59E0B', backgroundColor: '#78350F' }]} onPress={() => handleCommitmentEscrow(d)}><Text style={[styles.smallBtnText, { color: '#FDE68A' }]}>🔒 25 SOUL Pledge</Text></TouchableOpacity>
               <TouchableOpacity style={styles.smallBtn} onPress={() => navigation.navigate('ChatDetail', { id: d.matchId, matchId: d.matchId, name: d.name, avatar: d.img, otherUserId: d.otherUserId })}><Text style={styles.smallBtnText}>Chat</Text></TouchableOpacity>
               {d.status?.toLowerCase() === 'proposed' && !d.isMine ? <TouchableOpacity style={[styles.smallBtn, styles.confirmBtn]} onPress={() => handleConfirm(d.id)}><Text style={styles.smallBtnText}>Confirm</Text></TouchableOpacity> : null}
+              <TouchableOpacity style={[styles.smallBtn, { borderColor: '#A855F7', backgroundColor: '#581C87' }]} onPress={() => handlePostDateCheckIn(d)}><Text style={[styles.smallBtnText, { color: '#E9D5FF' }]}>✨ Post-Date</Text></TouchableOpacity>
               <TouchableOpacity style={[styles.smallBtn, styles.cancelBtn]} onPress={() => handleCancel(d.id)}><Text style={styles.smallBtnText}>Cancel</Text></TouchableOpacity>
             </View>
           </View>
