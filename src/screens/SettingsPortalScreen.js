@@ -124,26 +124,38 @@ export default function SettingsPortalScreen({ navigation }) {
   };
 
   const handleChangePassword = async () => {
-    if (!email) { Alert.alert('No email', 'No email found for this account.'); return; }
+    if (!email) {
+      if (Platform.OS === "web" && typeof window !== "undefined") window.alert("No email found for this account.");
+      else Alert.alert("No email", "No email found for this account.");
+      return;
+    }
+    const sendReset = async () => {
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: typeof window !== "undefined" ? `${window.location.origin}/auth` : undefined,
+        });
+        if (error) throw error;
+        const okMsg = `Password reset link sent to ${maskEmail(email)}. Check your inbox!`;
+        if (Platform.OS === "web" && typeof window !== "undefined") window.alert(okMsg);
+        else Alert.alert("Check your email", okMsg);
+      } catch (e) {
+        const errMsg = e?.message || "Could not send reset link. Try again in a minute.";
+        if (Platform.OS === "web" && typeof window !== "undefined") window.alert(errMsg);
+        else Alert.alert("Could not send", errMsg);
+      }
+    };
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      if (window.confirm(`Send a password reset link to ${maskEmail(email)}?`)) {
+        await sendReset();
+      }
+      return;
+    }
     Alert.alert(
-      'Change Password',
+      "Change Password",
       `We will send a reset link to ${maskEmail(email)}. Continue?`,
       [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Send Reset Link',
-          onPress: async () => {
-            try {
-              const { error } = await supabase.auth.resetPasswordForEmail(email, {
-                redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth` : undefined,
-              });
-              if (error) throw error;
-              Alert.alert('Check your email', `If an account exists for ${maskEmail(email)}, a reset link was sent.`);
-            } catch (e) {
-              Alert.alert('Could not send', 'Try again in a minute.');
-            }
-          },
-        },
+        { text: "Cancel", style: "cancel" },
+        { text: "Send Reset Link", onPress: sendReset },
       ]
     );
   };
