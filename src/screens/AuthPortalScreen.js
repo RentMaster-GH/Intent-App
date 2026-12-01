@@ -57,7 +57,7 @@ export default function AuthPortal({ navigation }) {
         });
         if (error) throw error;
         // Go to main app - change this to your home route name if different
-        navigation?.reset?.({ index: 0, routes: [{ name: 'Main' }] });
+        navigation?.reset?.({ index: 0, routes: [{ name: 'Discovery' }] });
       }
     } catch (e) {
       Alert.alert(isSignup ? 'Could not create account' : 'Could not sign in', e?.message || 'Try again');

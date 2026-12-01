@@ -51,6 +51,14 @@ export default function ProfileScreen({ navigation, route, session }) {
   const [showOnDiscovery, setShowOnDiscovery] = useState(true);
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [newPassword, setNewPassword] = useState('');
+  const readinessScore = Math.min(
+    100,
+    (name.trim() ? 20 : 0) +
+    (photos.length > 0 ? 30 : 0) +
+    (bio.trim().length >= 15 ? 25 : 0) +
+    (location.trim() ? 15 : 0) +
+    (intent ? 10 : 0)
+  );
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
   const mountedRef = useRef(true);
