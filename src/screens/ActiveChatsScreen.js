@@ -2,6 +2,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Image } from 'react-native';
 import { supabase } from '../lib/supabase';
 
+const getMomentumLabel = (createdAt) => {
+  if (!createdAt) return '⏳ 48h Momentum Active';
+  const elapsedHrs = Math.max(0, (Date.now() - new Date(createdAt).getTime()) / 3600000);
+  const rem = Math.max(1, Math.round(48 - (elapsedHrs % 48)));
+  return `⏳ ${rem}h left in 48h momentum window`;
+};
+
 export default function ActiveChatsScreen({ navigation }) {
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -131,7 +138,8 @@ export default function ActiveChatsScreen({ navigation }) {
           <View style={{ height: 6, backgroundColor: '#0F172A', borderRadius: 999, marginTop: 8, overflow: 'hidden' }}>
             <View style={{ width: `${Math.min(100, Math.round((Math.min(chats.length, 3) / 3) * 100))}%`, height: '100%', backgroundColor: '#F59E0B', borderRadius: 999 }} />
           </View>
-          <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 6 }}>Capping active chats at 3 keeps every conversation meaningful and leads to real dates.</Text>
+          <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 6 }}>Capping active chats at 3 + a 48h momentum timer keeps every conversation meaningful and leads to real dates.</Text>
+          <Text style={{ color: '#7DD3FC', fontSize: 11, fontWeight: '700', marginTop: 4 }}>{getMomentumLabel(chats[0]?.created_at)}</Text>
         </View>
       )}
       {chats.length === 0 ? (

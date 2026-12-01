@@ -11,6 +11,22 @@ const maskEmail = (email) => {
   return `${name[0]}***@${domain}`;
 };
 
+const TIMELINE_OPTIONS = [
+  'Marriage Within 1 Yr 💍',
+  'Dating to Marry (1–2 yrs) 💛',
+  'Intentional Courtship 🤝',
+];
+
+const FAMILY_FAITH_TAGS = [
+  '🙏 Faith-Centered',
+  '🌌 Atheist (Non-Faith)',
+  '🤔 Agnostic (Non-Faith)',
+  '👶 Wants Children',
+  '🚭 Non-Smoker',
+  '💼 Ambition & Growth',
+  '🏡 Family Oriented',
+];
+
 const INTENTS = [
   'Long-term Relationship',
   'Activity & Event Buddy',
@@ -44,6 +60,13 @@ export default function ProfileScreen({ navigation, route, session }) {
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
   const [intent, setIntent] = useState(INTENTS[0]);
+  const [timeline, setTimeline] = useState(TIMELINE_OPTIONS[0]);
+  const [selectedTags, setSelectedTags] = useState(['🙏 Faith-Centered', '💼 Ambition & Growth']);
+  const toggleAlignmentTag = (tag) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : prev.length < 3 ? [...prev, tag] : [prev[1], prev[2], tag]
+    );
+  };
   const [location, setLocation] = useState('');
   const [age, setAge] = useState('');
   const [photos, setPhotos] = useState([]);

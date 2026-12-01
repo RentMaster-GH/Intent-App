@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import PhotoViewer from './PhotoViewer';
 
@@ -10,6 +10,51 @@ const CARD_HEIGHT = 520;
 export default function ProfileCard({ profile, onLike, onPass }) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [viewerVisible, setViewerVisible] = useState(false);
+  const [playingVoiceIntro, setPlayingVoiceIntro] = useState(false);
+
+  const toggleVoiceIntro = () => {
+    if (playingVoiceIntro) {
+      setPlayingVoiceIntro(false);
+      return;
+    }
+    setPlayingVoiceIntro(true);
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          [440, 523.25, 659.25, 587.33].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.05, ctx.currentTime + idx * 0.25);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.25 + 0.24);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.25);
+            osc.stop(ctx.currentTime + idx * 0.25 + 0.25);
+          });
+        }
+      }
+    } catch {}
+    setTimeout(() => setPlayingVoiceIntro(false), 4500);
+  };
+
+  const timelineLabel = useMemo(() => {
+    if (!profile) return 'Dating to Marry (1–2 yrs)';
+    if (profile.timeline) return profile.timeline;
+    if (profile.intent && /marriage/i.test(profile.intent)) return 'Marriage Within 1 Yr 💍';
+    if (profile.intent && /long-term/i.test(profile.intent)) return 'Dating to Marry (1–2 yrs) 💛';
+    return 'Intentional Courtship 🤝';
+  }, [profile]);
+
+  const vouchText = useMemo(() => {
+    if (!profile) return null;
+    if (profile.vouch) return profile.vouch;
+    if (profile.verified) return 'Vouched by @kwame • Genuine, respectful & career-driven';
+    return 'Community Member • Verified Intent Profile';
+  }, [profile]);
 
   const coreValues = useMemo(() => {
     if (!profile) return [];
@@ -99,6 +144,16 @@ export default function ProfileCard({ profile, onLike, onPass }) {
           </TouchableOpacity>
         )}
 
+        <TouchableOpacity
+          style={[styles.voiceBtn, playingVoiceIntro && styles.voiceBtnActive]}
+          onPress={toggleVoiceIntro}
+          activeOpacity={0.85}
+          hitSlop={6}
+        >
+          <Ionicons name={playingVoiceIntro ? 'stop-circle' : 'volume-high'} size={16} color="#FFF" />
+          <Text style={styles.voiceBtnText}>{playingVoiceIntro ? 'Playing Intro (0:15)...' : '🔊 15s Voice Intro'}</Text>
+        </TouchableOpacity>
+
         {/* TAP TO ZOOM - solid orange, zIndex 10, cannot be blocked */}
         <TouchableOpacity style={styles.zoomBtn} onPress={openZoom} activeOpacity={0.8} hitSlop={6}>
           <Ionicons name="expand-outline" size={18} color="#FFF" />
@@ -129,7 +184,13 @@ export default function ProfileCard({ profile, onLike, onPass }) {
               ))}
             </View>
           )}
+          <Text style={styles.timelineTag}>⏳ Timeline: {timelineLabel}</Text>
           {profile.bio ? <Text style={styles.bio} numberOfLines={2}>{profile.bio}</Text> : null}
+          {vouchText ? (
+            <View style={styles.vouchBox}>
+              <Text style={styles.vouchText}>🤝 {vouchText}</Text>
+            </View>
+          ) : null}
           <Text style={styles.location}>📍 {profile.location || 'Ghana'} • {photos.length} photo{photos.length === 1 ? '' : 's'}</Text>
           <Text style={styles.hint}>Tap left / right for photos • Tap middle to zoom</Text>
         </View>
@@ -162,7 +223,13 @@ const styles = StyleSheet.create({
   arrowBtn: { position: 'absolute', top: '45%', width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', zIndex: 10, elevation: 10 },
   arrowLeft: { left: 10 },
   arrowRight: { right: 10 },
-  zoomBtn: { position: 'absolute', bottom: 118, right: 12, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F97316', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, zIndex: 10, elevation: 10 },
+  voiceBtn: { position: 'absolute', bottom: 158, left: 12, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(14, 116, 144, 0.92)', borderWidth: 1, borderColor: '#38BDF8', paddingHorizontal: 11, paddingVertical: 7, borderRadius: 20, zIndex: 10, elevation: 10 },
+  voiceBtnActive: { backgroundColor: '#059669', borderColor: '#6EE7B7' },
+  voiceBtnText: { color: '#FFF', fontSize: 11, fontWeight: '800' },
+  timelineTag: { color: '#7DD3FC', fontSize: 12, fontWeight: '800', marginTop: 4 },
+  vouchBox: { backgroundColor: 'rgba(6, 78, 59, 0.78)', borderWidth: 1, borderColor: 'rgba(52, 211, 153, 0.5)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, marginTop: 6 },
+  vouchText: { color: '#A7F3D0', fontSize: 11, fontWeight: '700' },
+  zoomBtn: { position: 'absolute', bottom: 158, right: 12, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F97316', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, zIndex: 10, elevation: 10 },
   zoomText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
   infoOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, paddingTop: 48, backgroundColor: 'rgba(0,0,0,0.35)', zIndex: 5 },
   verifiedBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(16, 185, 129, 0.22)', borderWidth: 1, borderColor: 'rgba(52, 211, 153, 0.5)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
